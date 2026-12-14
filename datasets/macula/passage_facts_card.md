@@ -87,6 +87,11 @@ shape. It goes up only when a field is renamed, dropped or changes meaning; a ne
 never renumbered. Anchors (`first`, `last`, `pieces`, `lines`, `at`, `after`) are a first version and may follow a link-type
 specification later; that would be a schema change, listed here.
 
+- v0.3.8 (2026-12-14, Gilyon's report): the woe cue no longer takes Strong's 0189 אֱוִי, which is Evi, a king of Midian (Num
+  31:8, Josh 13:21), not a cry: two `rg.woe` facts fewer. On the speaker layer v0.17: a quotation holds the quotations nested in
+  it, so nine quotations end one word later (the verse's last word: Josh 20:6 מִשָּׁם, 2 Kgs 1:6 תָּמוּת) and two start earlier
+  (1 Kgs 3:23, the king's words, which now have their inquit; Hos 2:25, God's speech from וְאָמַרְתִּי), with the voice and
+  addressee facts around them. Fact ids are numbered per build, so ids after a changed fact move: pin the revision.
 - v0.3.7: the New Testament's speech facts on greek-nt-clause-layout v0.11 (the speech mends of 2026-12-10, reported by
   bible-song-builder: 25 speeches the speaker data anchored at one end only are filled in from the Greek, spans added, cut or
   ended where the Greek shows it, a one-particle answer a quotation of its own, inner speakers with a `speaker_id`). New

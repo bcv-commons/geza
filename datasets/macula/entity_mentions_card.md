@@ -11,6 +11,13 @@ tags:
 - greek
 - named-entities
 - coreference
+configs:
+- config_name: mentions
+  data_files: data/mentions.parquet
+- config_name: entities
+  data_files: data/entities.parquet
+- config_name: kinship
+  data_files: data/kinship.parquet
 ---
 
 # entity-mentions @TAG@
@@ -28,6 +35,11 @@ preferred.
 addressees). ACAI's ids are English names, so they are not carried, and neither are its labels, descriptions, subtypes or
 roles. Lemmas are Hebrew, Aramaic and Greek.
 
+**JSON Lines copies, for reading in a web page** (from v0.4). Beside each Parquet file, the same rows as JSON Lines, one object
+per line, the same columns and values: `data/mentions/<BOOK>.jsonl` (the rows whose `key` falls in that book, USFM codes GEN …
+MAL, MAT … REV), and `data/entities.jsonl`, `data/kinship.jsonl` whole. They are made from the Parquet files of the same release,
+so one revision pins both (`build.json`, `jsonl`). The Parquet files stay the reference.
+
 ## Tables (`data/`)
 
 `mentions.parquet` (@ROWS@ rows):
@@ -42,7 +54,7 @@ roles. Lemmas are Hebrew, Aramaic and Greek.
 | `agree` | `same`, `differs`, `acai_only`, `chain_only` |
 
 `entities.parquet` (@ENTS@: @TYPES@): `entity`, `type`, `gender` (`m`, `f` or empty), `lemmas` (`he:` / `arc:` / `el:` + the
-lemma: ACAI's, after a check (v0.2) that drops a lemma ACAI files under a neighbouring record or a particle in a lemma list; where all of a name's Hebrew lemmas are dropped, the MACULA lemmas of its mentions), `characters` (the speaker layers' character ids joined to it), `apocrypha_only`, `non_biblical`, `mentions`
+lemma: ACAI's, after a check (v0.2) that drops a lemma ACAI files under a neighbouring record or a particle in a lemma list; where all of a name's Hebrew lemmas are dropped, the MACULA lemmas of its mentions; from v0.4, where ACAI gives a record no lemma in a language at all (Moses, Joshua and most persons), the MACULA lemmas of its explicit words there, each of at least 2 words and 5% of them), `characters` (the speaker layers' character ids joined to it), `apocrypha_only`, `non_biblical`, `mentions`
 (rows here).
 
 `kinship.parquet` (@KIN@ rows): `entity`, `relation` (father, mother, partner, offspring, sibling, tribe, group_origin,
@@ -61,6 +73,17 @@ birth_place, death_place, possibly_same_as: ACAI's relation codes), `other`.
 
 The chain can only reach entities that ACAI links somewhere nearby. Where it reaches none, the word has no chain row.
 Pronouns that neither route resolves are not here. bcv-commons/reference-status lists them as `unresolved`.
+
+## Changes in v0.4 (2026-12-14)
+
+On a report by Gilyon:
+- `lemmas` is no longer empty for the most named persons: where ACAI gives a record no lemma in a language (Moses, Joshua,
+  David, Paul and most persons), the MACULA lemmas of its explicit words in that language stand in (each of at least 2 words and
+  5% of them). 1,888 entities gain lemmas (מֹשֶׁה / Μωϋσῆς). 55 entities with mentions stay empty: they have no explicit word
+  (only pronouns and verb subjects point to them), or no lemma frequent enough. Greek homonym marks (βάτος (I)) are left out.
+- `configs` in this card: the viewer and the API read the three tables apart (before, they merged them into one table).
+- JSON Lines copies beside the Parquet files (see above).
+- Every other value, and mentions.parquet and kinship.parquet, are those of v0.3 (the speaker layer v0.17 changes no join).
 
 ## Changes in v0.3 (2026-12-10)
 

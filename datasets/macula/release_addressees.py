@@ -22,12 +22,12 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from macula import build_addressees as B
-from macula import release_guard  # refuses TBTA and private inputs
+from macula import jsonl_books, release_guard  # refuses TBTA and private inputs
 from macula.release_reference_status import code, sha256
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
-VERSION = "v0.8"
+VERSION = "v0.9"
 REPO = "bcv-commons/addressees"
 ENTITY_COLS = {"speaker", "addressee", "second_person", "member_of_plural"}
 INTS = {"spoke", "addressed", "father", "mother", "partners", "children"}
@@ -66,6 +66,9 @@ def main() -> int:
     pq.write_table(pa.table({k: (pa.array([int(r[k] or 0) for r in p], type=pa.int32()) if k in INTS else
                                  pa.array([c(r[k]) if k == "entity" else r[k] for r in p], type=pa.string())) for k in pcols}),
                    a.out / "data/persons.parquet")
+    # JSON Lines copies for readers in a web page (Gilyon's request, from v0.9): quotations per book of `first`, persons whole
+    jsonl = {"quotations": jsonl_books.by_book(a.out / "data/quotations.parquet", "first"),
+             "persons": jsonl_books.whole(a.out / "data/persons.parquet")}
     counts = {}
     for corpus in ("hbo", "grc"):
         sub = [r for r in q if r["corpus"] == corpus]
@@ -83,7 +86,7 @@ def main() -> int:
     files = sorted(x for x in a.out.rglob("*") if x.is_file())
     meta = {"schema": SCHEMA, "version": VERSION, "repo": REPO, "built": datetime.date.today().isoformat(), "code": commit,
             "licence": "CC BY-SA 4.0", "entity_codes": "e + sha1(ACAI id)[:10], as in bcv-commons/reference-status",
-            "not_read": ["BHSA", "TBTA", "English text"], "counts": counts, "persons": len(p),
+            "not_read": ["BHSA", "TBTA", "English text"], "counts": counts, "persons": len(p), "jsonl": jsonl,
             "files": {str(x.relative_to(a.out)): sha256(x) for x in files}}
     (a.out / "build.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     files = sorted(x for x in a.out.rglob("*") if x.is_file())
@@ -134,6 +137,18 @@ person to a crowd. This dataset gives each quotation of the Hebrew Bible ({h['qu
 | `member_of_plural` | v0.2: where the inquit's hearer is plural ("to them") but its entity lookup gave one person, that person; the hearer is then a group the second-person words point to, or the inquit word's lemma |
 | `level`, `around` | v0.4: 1 for a quotation in the narrative, 2 and deeper for one inside another, and the `quote` of the quotation it stands in (empty at level 1). A quotation's second-person words are its own: those of a quotation inside it are not counted with it |
 | `relation` | `parent_to_child`, `child_to_parent`, `spouse`, `sibling` (from ACAI's kinship), `divine_to_human`, `human_to_divine`, `to_group`, or empty |
+
+## JSON Lines copies
+
+Beside each Parquet file, the same rows as JSON Lines, for reading in a web page: `data/quotations/<BOOK>.jsonl` (the rows whose
+`first` key falls in that book, USFM codes GEN … MAL, MAT … REV) and `data/persons.jsonl`. Same columns and values, one object per
+line, made from the Parquet files of the same release (`build.json`, `jsonl`), so one revision pins both. The Parquet files stay
+the reference.
+
+## Changes in v0.9 (2026-12-14)
+
+The JSON Lines copies above (Gilyon's request). The tables are those of v0.8: the speaker layer v0.17 (a quotation now holds the
+quotations nested in it) changes no row here.
 
 ## Changes in v0.8 (2026-12-10)
 

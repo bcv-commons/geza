@@ -1564,6 +1564,25 @@ def main() -> None:
             d += 1
             depth[c["id"]] = d
         return depth[q["id"]]
+    # a quotation holds what is nested in it (2026-12-14, Gilyon's report): where an inner quotation runs past its parent's edge,
+    # the parent is widened to it, up the chain. Mostly Clear's span ends one word before the verse's end while the inner
+    # quotation, from the clause segments, runs to it (Josh 20:6 מִשָּׁם, 2 Kgs 1:6 תָּמוּת); twice an inner one starts earlier
+    # (1 Kgs 3:23, Hos 2:25)
+    widened = True
+    while widened:
+        widened = False
+        for q in final:
+            p = fin_id.get(q.get("parent") or "")
+            if p is None:
+                continue
+            if q["last"] > p["last"]:
+                p["last"], p["to"], p["end_fit"] = q["last"], q["to"], "widened to a nested quotation"
+                consistent["parents widened to a nested quotation's end"] += 1
+                widened = True
+            if q["first"] < p["first"]:
+                p["first"], p["from"], p["start_fit"] = q["first"], q["from"], "widened to a nested quotation"
+                consistent["parents widened to a nested quotation's start"] += 1
+                widened = True
     for q in final:
         if depth_of(q) != q.get("level", 1):
             consistent["quotation levels set from their parents"] += 1

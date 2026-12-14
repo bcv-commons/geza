@@ -35,6 +35,9 @@ Output (datasets/macula/data/entities/, git-ignored):
   instances.
   When a name record's Hebrew lemmas are all dropped, the instances' MACULA lemmas take their place (`lemmas_basis` macula;
   otherwise acai). Greek lemmas are kept as ACAI gives them.
+  A record with no lemma at all in a language (most persons, Moses and Joshua among them: ACAI gives none) takes the MACULA lemmas
+  of its explicit words there (each of at least 2 words and 5% of them; `lemmas_basis` macula, or acai+macula when ACAI gives the
+  other language) (2026-12-14).
 - kinship.tsv: entity, relation (father, mother, partner, offspring, sibling, tribe, group_origin, birth_place, death_place,
   possibly_same_as), other.
 - characters.tsv: our character id -> ACAI entity, the rule(s) that joined it, the votes, conflicts.
@@ -437,6 +440,13 @@ def main() -> None:
         fh.write("word\tentity\tform\tkind\tinstance\tquote_type\tsource_word\tmap\n")
         fh.writelines("\t".join(r) + "\n" for r in rows)
     n_by = collections.Counter((r[1], r[3]) for r in rows)
+    expl_lemmas: dict = collections.defaultdict(collections.Counter)       # (entity, hbo / grc) -> MACULA lemmas of its explicit words
+    for key, ent, _, kind, *_ in rows:
+        if kind == "explicit":
+            lang, lex = ("hbo", heb.get(key)) if key in heb else ("grc", grc.get(key))
+            lex = re.sub(r"\s*\([IVX]+\)$", "", lex or "")              # MACULA Greek's homonym mark: βάτος (I) -> βάτος
+            if lex and not (lang == "hbo" and unicodedata.normalize("NFD", lex) in particles):
+                expl_lemmas[(ent, lang)][lex] += 1
     with open(OUT / "entities.tsv", "w", encoding="utf-8") as fh:
         fh.write("entity\tprimary\ttype\tsubtype\tgender\tlemmas\tapocrypha_only\tnon_biblical\tcharacters\t"
                  "explicit\tpronominal\tsubject\tspeech\tlemmas_dropped\tlemmas_basis\n")
@@ -449,6 +459,23 @@ def main() -> None:
             else:
                 sub = code(sub)
             lemmas, dropped, lbasis = checked_lemmas(d, heb, particles)
+            # a record ACAI gives no lemma in a language (Moses, Joshua and most persons: 2026-12-14, Gilyon's report) takes the
+            # MACULA lemmas of its explicit words in that language: each lemma of at least 2 words and 5% of them, most frequent first
+            filled = []
+            for lg, lang in (("he", "hbo"), ("el", "grc")):
+                if lemmas.get(lg) or (lg == "he" and lemmas.get("arc")):
+                    continue
+                c = expl_lemmas.get((i, lang))
+                if not c:
+                    continue
+                n = sum(c.values())
+                keep = [x for x, m in c.most_common() if m >= 2 and m >= 0.05 * n] or [c.most_common(1)[0][0]]
+                lemmas[lg] = keep
+                filled.append(lg)
+            if filled:
+                lbasis = "macula" if lbasis == "macula" or len(filled) == 2 or not any(lemmas.get(x) for x in lemmas if x not in filled) \
+                    else "acai+macula"
+                lem_fig["records whose lemmas were empty and come from MACULA"] += 1
             lem = " | ".join(f"{lg}:{x}" for lg, v in sorted(lemmas.items()) for x in v)
             lem_fig["records with a lemma dropped"] += bool(dropped)
             lem_fig["lemmas dropped"] += len(dropped)

@@ -30,14 +30,14 @@ import sqlite3
 import subprocess
 from pathlib import Path
 
-from macula import release_guard  # refuses TBTA and private inputs
+from macula import jsonl_books, release_guard  # refuses TBTA and private inputs
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ENT = HERE / "data" / "entities"
 SPINE = HERE / "macula-spine.db"
 CARD = HERE / "entity_mentions_card.md"
-CODE = [HERE / "build_entities.py", Path(__file__).resolve(), CARD]
+CODE = [HERE / "build_entities.py", HERE / "jsonl_books.py", Path(__file__).resolve(), CARD]
 TYPES = {"person", "place", "group", "deity", "realia", "flora", "fauna"}
 KINDS = ("explicit", "pronominal", "subject")
 STEPS = 4
@@ -150,6 +150,10 @@ def main() -> None:
     pq.write_table(pa.Table.from_pylist(rows), out / "data" / "mentions.parquet", compression="zstd")
     pq.write_table(pa.Table.from_pylist(ents), out / "data" / "entities.parquet", compression="zstd")
     pq.write_table(pa.Table.from_pylist(kin), out / "data" / "kinship.parquet", compression="zstd")
+    # JSON Lines copies for readers in a web page (Gilyon's request, from v0.4): mentions per book, the small tables whole
+    jsonl = {"mentions": jsonl_books.by_book(out / "data" / "mentions.parquet", "key"),
+             "entities": jsonl_books.whole(out / "data" / "entities.parquet"),
+             "kinship": jsonl_books.whole(out / "data" / "kinship.parquet")}
     acai_build = json.loads((ENT / "build.json").read_text())
     agree = {}
     for lg in ("hbo", "grc"):
@@ -162,7 +166,7 @@ def main() -> None:
              "commit": acai_build.get("acai_commit") or "5375d0d334bb6d635ef1813e4d3df58eb30efcca"},
              "chain_steps": STEPS, "agreement": agree, "entities": len(ents),
              "entities_by_type": dict(collections.Counter(e["type"] for e in ents)), "kinship": dict(collections.Counter(r["relation"] for r in kin)),
-             "mention_rows": len(rows), "notes": {k if isinstance(k, str) else " ".join(k): v for k, v in st.items() if isinstance(k, str)}}
+             "mention_rows": len(rows), "jsonl": jsonl, "notes": {k if isinstance(k, str) else " ".join(k): v for k, v in st.items() if isinstance(k, str)}}
     (out / "build.json").write_text(json.dumps(build, ensure_ascii=False, indent=1), encoding="utf-8")
     f = lambda n: f"{n:,}"
     vals = {"@TAG@": a.tag, "@CODE@": commit, "@ACAI_TAG@": build["acai"]["tag"], "@ACAI_COMMIT@": build["acai"]["commit"][:12],

@@ -813,7 +813,8 @@ class Builder:
 
     # words that mark a register in the text itself (lemma by Strong's number in MACULA), from v0.3
     CUES = {
-        "rg.woe": {"1945", "0188", "0189", "0190", "0480", "3759"},      # הוֹי אוֹי אֱוִי אוֹיָה אַלְלַי, οὐαί
+        # 0189 (אֱוִי) is Evi, a Midianite king (Num 31:8, Josh 13:21), not a cry: out from v0.3.8 (Gilyon's report, 2026-12-14)
+        "rg.woe": {"1945", "0188", "0190", "0480", "3759"},              # הוֹי אוֹי אוֹיָה אַלְלַי, οὐαί
         "rg.lament_named": {"7015", "6969"},                              # קִינָה, קין (to chant a lament)
         "rg.blessing": {"0835", "0835a", "3107"},                         # אֶשֶׁר / אַשְׁרֵי, μακάριος
         "rg.hallelujah": {"239"},                                         # ἁλληλουϊά (the Hebrew הללו יה is fm.ps.halleluyah)
