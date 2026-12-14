@@ -55,3 +55,24 @@ def whole(parquet: Path) -> dict:
     path = parquet.with_suffix(".jsonl")
     path.write_text("".join(_line(r) for r in rows), encoding="utf-8")
     return {"made_from": f"data/{parquet.name}", "files": f"data/{path.name}", "rows": len(rows)}
+
+
+def tsv_by_book(tsv: Path, key: str, folder: Path) -> tuple[dict, list[Path]]:
+    """A TSV table (comment lines '#' skipped) as one JSON Lines file per book in `folder`, values as the TSV's strings, in its row
+    order; a row goes to the book of its `key`. Returns the note and the files written."""
+    import csv
+    with open(tsv, encoding="utf-8") as fh:
+        rows = list(csv.DictReader((line for line in fh if not line.startswith("#")), delimiter="\t"))
+    books: dict[str, list[str]] = collections.defaultdict(list)
+    for r in rows:
+        books[book_of(r[key])].append(_line(r))
+    folder.mkdir(parents=True, exist_ok=False)
+    files = []
+    for b in BOOKS:
+        if books.get(b):
+            (folder / f"{b}.jsonl").write_text("".join(books[b]), encoding="utf-8")
+            files.append(folder / f"{b}.jsonl")
+    if sum(len(v) for v in books.values()) != len(rows):
+        raise SystemExit(f"{tsv.name}: rows lost in the split")
+    return {"made_from": tsv.name, "files": f"{folder.name}/<BOOK>.jsonl", "split_by": f"book of `{key}` (USFM)",
+            "books": len(books), "rows": len(rows)}, files

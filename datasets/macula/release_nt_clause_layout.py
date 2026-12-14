@@ -6,6 +6,7 @@ files are written to a folder for review, and published by hand.
 DIR gets:
   README.md              the dataset card (macula/nt_clause_layout_card.md with the version fields filled in)
   data/clauses.parquet   one row per line (clause segment), in text order
+  data/quotations.tsv    one row per quotation (macula/greek_quotations.py), and the same per book in data/quotations/<BOOK>.jsonl
   layout/<BOOK>.txt      the indented reading text, one line per segment ("chapter:verse<TAB>indent text"; four spaces a level)
   build.json             the build record (copied), with the speaker data's SHA-256 added
   crosscheck/            crosscheck.json and crosscheck-disagreements.tsv from `python -m macula.nt_layout_crosscheck` (required)
@@ -105,6 +106,10 @@ def main() -> None:
     sch = pa.schema([(c, _type(pa, t)) for c, t in SCHEMA])
     table = pa.Table.from_pylist([{c: r.get(c) for c, _ in SCHEMA} for r in rows], schema=sch)
     pq.write_table(table, out / "data" / "clauses.parquet", compression="zstd")
+    # one row per quotation, as the Hebrew speaker layer's quotations.tsv, and the same rows per book (Gilyon, 2026-12-14)
+    from macula import greek_quotations, jsonl_books
+    greek_quotations.write_tsv(greek_quotations.table(rows), out / "data" / "quotations.tsv")
+    build["quotations_table"], _ = jsonl_books.tsv_by_book(out / "data" / "quotations.tsv", "first", out / "data" / "quotations")
 
     build["speaker_data_sha256"] = hashlib.sha256(SPEAKERS.read_bytes()).hexdigest()
     build["code_commit"] = commit

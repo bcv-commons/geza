@@ -69,12 +69,12 @@ NARRATIVE_NT = {"MAT", "MRK", "LUK", "JHN", "ACT"}
 QUOTE_TYPE = {"Normal": "qt.normal", "Dialogue": "qt.dialogue", "Implicit": "qt.implicit", "Quotation": "qt.quotation",
               "Hypothetical": "qt.hypothetical", "nested": "qt.nested", "layout only": "qt.layout", "relayed message": "qt.relayed",
               "oracle": "qt.oracle", "commanded message": "qt.commanded", "song": "qt.song", "song or speech": "qt.song_speech",
-              "titled psalm": "qt.titled", "review": "qt.review"}
+              "titled psalm": "qt.titled", "review": "qt.review", "song voice": "qt.song_voice", "book voice": "qt.book_voice"}
 FOUND = {"block": "qf.block", "referent": "qf.referent", "character": "qf.character", "correction": "qf.correction",
          "layout": "qf.layout", "voice": "qf.voice", "translations": "qf.translations", "inner inquit": "qf.inner",
          "relayed message": "qf.relayed", "review": "qf.review", "messenger formula": "qf.messenger", "oracle": "qf.oracle",
          "commanded message": "qf.commanded", "song": "qf.song", "titled psalm": "qf.titled",
-         "span-correction": "qf.review"}   # a span added or cut by hand (span_corrections.tsv): a review
+         "span-correction": "qf.review", "song voices": "qf.song_voices", "book voice": "qf.book_voice"}   # a span added or cut by hand (span_corrections.tsv): a review
 FROM_SOURCE = {"qf.block", "qf.referent", "qf.character", "qf.correction"}       # Clear's own spans
 # The Greek layout's quotation_basis of a speech inside a speech -> the speaker layer's wording for the same thing (quote type, how
 # found). A basis missing here stops the build. `speaker data` (level 1) keeps Clear's own quote type and basis.
@@ -85,7 +85,7 @@ GRC_SAYING = {"λέγω", "εἶπον", "φημί", "ἀποκρίνομαι", 
 GRC_INNER = {"text+translations": ("nested", "inner inquit"), "text": ("nested", "inner inquit"),
              "translations": ("nested", "translations"), "formula": ("nested", "messenger formula")}
 NAMED_BY = {"inquit": "sb.inquit", "review": "sb.review", "same speaker in book": "sb.book", "same speaker in Bible": "sb.bible",
-            "same speaker in NT": "sb.nt", "outer speaker": "sb.outer"}
+            "same speaker in NT": "sb.nt", "outer speaker": "sb.outer", "address": "sb.address"}
 TN_SLUGS = {r["code"][3:] for r in csv.DictReader((l for l in open(Path(__file__).resolve().parents[2] / "resources" / "passage_facts" /
             "codes.tsv", encoding="utf-8") if not l.startswith("#")), delimiter="\t") if r["code"].startswith("tn.")}
 POETRY_MARKERS = {"q", "q1", "q2", "q3", "q4", "qm1", "qm2", "qc", "qr"}

@@ -85,7 +85,8 @@ KIN = {"father", "mother", "offspring", "partner", "sibling"}
 SPK_TO = {"father": "child_to_parent", "mother": "child_to_parent", "offspring": "parent_to_child", "partner": "spouse", "sibling": "sibling"}
 SPK_FROM = {"father": "parent_to_child", "mother": "parent_to_child", "offspring": "child_to_parent", "partner": "spouse", "sibling": "sibling"}
 COLS = ["corpus", "quote", "first", "speaker_id", "speaker", "addressee", "addressee_id", "basis", "addressee_words", "second_person",
-        "agree", "plural", "relation", "number", "number_basis", "member_of_plural", "level", "around"]
+        "agree", "plural", "relation", "number", "number_basis", "member_of_plural", "level", "around", "addressee_words_kind"]
+NOUNISH = ("noun", "adj", "num")                      # word classes that can name a hearer (with Hebrew participles)
 SINGLE = ("person", "deity")                          # entity kinds that cannot be a plural hearer
 THUS_HBO = "3541"                                     # כֹּה: with a third person of אָמַר the messenger formula
 SAY_HBO = "0559"
@@ -153,6 +154,66 @@ def main(argv: list[str] | None = None) -> int:
 
     def entity(word: str) -> str:
         return ref.get(word) or acai.get(word) or ""
+
+    # a hearer word that is a pronoun or a function word names no one by its lemma (Gilyon, 2026-12-14: אֲלֵיהֶן in Ruth 1:20 gave
+    # "lemma:" of הוּם, the verb MACULA's reference of the suffix points at). Its reference is followed to a noun: through MACULA's
+    # participant references; where one ends on a verb, that verb's subject (וַתֵּהֹם כָּל־הָעִיר: the town); on a preposition or
+    # a preposition, the noun after it in the same verse (אֶל־אֱלִישָׁע); on another function word, its
+    # clause's subject, else no one (אֲהָהּ, Judg 6:22: the reference points into Gideon's own cry)
+    import sys as _sys
+    _sys.path[:0] = [str(HERE.parents[1] / "shoresh")]
+    import trees_macula
+    tr = sqlite3.connect(f"file:{trees_macula.trees_path()}?mode=ro", uri=True)
+    tw = {k: (cl, seq) for k, cl, seq in tr.execute("SELECT key, cl, seq FROM words WHERE inserted=0")}
+    by_seq = {(c, q): k for k, c, q in tr.execute("SELECT key, corpus, seq FROM words WHERE inserted=0")}
+    corp_of = {k: c for k, c in tr.execute("SELECT key, corpus FROM words WHERE inserted=0")}
+    subj = collections.defaultdict(list)
+    for c, par, lo, hi in tr.execute("SELECT corpus, parent, lo, hi FROM nodes WHERE role='s'"):
+        subj[(c, par)].append((lo, hi))
+    refs = {s_: t for s_, t in m.execute("SELECT src_key, tgt_key FROM refs WHERE kind IN ('participantref', 'subjref')")}
+    keys_sorted = sorted(w)
+    lex_cls: dict = collections.defaultdict(collections.Counter)      # the value a lemma: hearer carries -> its words' classes
+    for k_, i_ in w.items():
+        lex_cls[(i_[0], i_[3])][i_[1]] += 1
+    strong_of = {}
+    for k_, st_ in m.execute("SELECT key, strong FROM macula_words"):    # hearers are named by MACULA's Strong's number
+        if st_ and k_ in w:
+            lex_cls[(w[k_][0], st_)][w[k_][1]] += 1
+            strong_of[k_] = st_
+    pos = {k: i for i, k in enumerate(keys_sorted)}
+
+    def nounish(x: str) -> bool:
+        i = w.get(x, ("",) * 6)
+        return i[1] in NOUNISH or (i[0] == "hbo" and i[1] == "verb" and participle.get(x, False))
+
+    def kind_of(x: str) -> str:
+        i = w.get(x, ("",) * 6)
+        return "explicit" if nounish(x) else "pronominal" if i[1] == "pron" else "verbal" if i[1] == "verb" else "function"
+
+    def to_noun(x: str) -> str:
+        seen = set()
+        while x and x not in seen:
+            seen.add(x)
+            if nounish(x) or (entity(x) and w.get(x, ("",) * 6)[1] != "pron"):
+                return x
+            cls = w.get(x, ("",) * 6)[1]
+            if cls == "prep":                    # the preposition's object, in the same verse (אֶל־אֱלִישָׁע)
+                i = pos.get(x)
+                nxt = [keys_sorted[j] for j in range(i + 1, min(i + 4, len(keys_sorted)))] if i is not None else []
+                hit = next((y for y in nxt if y[:8] == x[:8] and (nounish(y) or entity(y))), None)
+                if hit:
+                    return hit
+            elif cls != "pron" and x in tw:      # a verb or another function word: the subject of its clause (וַתֵּהֹם כָּל־הָעִיר)
+                cl, _ = tw[x]
+                c = corp_of[x]
+                for lo, hi in subj.get((c, cl), []):
+                    cand = [by_seq[(c, q)] for q in range(lo, hi + 1) if (c, q) in by_seq]
+                    hit = next((y for y in cand if entity(y)), None) or next((y for y in reversed(cand) if nounish(y)), None)
+                    if hit:
+                        return hit
+                return ""                            # אֲהָהּ (Judg 6:22): the reference ends where no one is named
+            x = refs.get(x, "")
+        return ""
 
     # clause order, quotation per clause, words per clause
     words, order, above = {}, [], {}
@@ -454,9 +515,27 @@ def main(argv: list[str] | None = None) -> int:
                 rel = "human_to_divine"
             elif et == "group":
                 rel = "to_group"
+        if add.startswith("lemma:") and aw:
+            x0 = aw.split(",")[0]
+            top = lex_cls.get((corpus, add[6:]), collections.Counter()).most_common(1)
+            # the lexeme it names is mostly a pronoun, a function word or (Hebrew) a verb, reached through a pronoun; a Greek verb
+            # here is a participle the referent chain gave (οἱ πωλοῦντες, Luke 19:46), and is kept
+            if not nounish(x0) and top and top[0][0] not in NOUNISH and (corpus == "hbo" or top[0][0] != "verb"):
+                y = to_noun(x0)
+                if y:                                 # the noun must agree with the pronoun in number ("them" is not Hamor alone)
+                    e_ = entity(y)
+                    n_y = ("singular" if e_.split(":")[0] in SINGLE else "plural" if e_.split(":")[0] == "group" else "") if e_ \
+                        else w[y][5]
+                    if w[x0][5] in ("singular", "plural") and n_y in ("singular", "plural") and n_y != w[x0][5]:
+                        y = ""
+                add = (entity(y) or (f"lemma:{strong_of.get(y) or w[y][3]}" if strong_of.get(y) or w[y][3] else "")) if y else ""
+                st[(corpus, "hearer word not a noun: " + ("followed to a noun" if y else "addressee left empty"))] += 1
+                if not add:
+                    add, basis = (sec, "second_person") if sec else ("", "")
         aid = ",".join(sorted(ent_chars.get(add, set())))
         rows.append([corpus, q, q_first[(corpus, q)], sid, spk, add, aid, basis, aw, sec, agree, plural, rel, number, nbasis, member,
-                     frame[q_first[(corpus, q)]]["level"], q_around.get((corpus, q), "")])
+                     frame[q_first[(corpus, q)]]["level"], q_around.get((corpus, q), ""),
+                     ",".join(kind_of(x) for x in aw.split(",") if x)])
         st[(corpus, "number:" + (number or "none") + ":" + (nbasis or "-"))] += 1
         st[(corpus, "quotations")] += 1
         st[(corpus, "basis:" + (basis or "unknown"))] += 1

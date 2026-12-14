@@ -67,6 +67,9 @@ def main() -> None:
 
     erows = list(csv.DictReader(open(ENT / "entities.tsv", encoding="utf-8"), delimiter="\t"))
     primary = {r["entity"]: r["primary"] for r in erows}
+    proper = collections.Counter()                  # explicit mentions that are proper nouns, over the record's name forms
+    for r in erows:
+        proper[r["primary"]] += int(r.get("proper") or 0)
     etype = {r["entity"]: r["type"] for r in erows}
     keep = {r["entity"] for r in erows if r["entity"] == r["primary"] and r["type"] in TYPES}
     acai = {}
@@ -129,7 +132,8 @@ def main() -> None:
             raise SystemExit(f"Latin letters in a lemma of {code(r['entity'])}")
         ents.append({"entity": code(r["entity"]), "type": r["type"], "gender": {"male": "m", "female": "f"}.get(r["gender"], ""),
                      "lemmas": lem, "characters": r["characters"].split(), "apocrypha_only": r["apocrypha_only"] == "Y",
-                     "non_biblical": r["non_biblical"] == "Y", "mentions": counts[code(r["entity"])]})
+                     "non_biblical": r["non_biblical"] == "Y", "mentions": counts[code(r["entity"])],
+                     "proper": proper[r["entity"]]})
     codes = [e["entity"] for e in ents]
     if len(set(codes)) != len(codes):
         raise SystemExit("two ACAI ids give the same code")

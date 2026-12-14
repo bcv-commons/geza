@@ -25,7 +25,7 @@ import shutil
 import subprocess
 import tarfile
 from pathlib import Path
-from macula import release_guard  # refuses TBTA and private inputs
+from macula import jsonl_books, release_guard  # refuses TBTA and private inputs
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -97,6 +97,9 @@ def main() -> None:
         shutil.copy(src / name, out / name)
         files.append(out / name)
     _drop_english(out / "quotations.tsv")
+    # per book, for readers in a web page (Gilyon, 2026-12-14): quotations/<BOOK>.jsonl, a row in the book of its first word
+    _, per_book = jsonl_books.tsv_by_book(out / "quotations.tsv", "first", out / "quotations")
+    files += per_book
     for f in (CORRECTIONS, REVIEW, PROPHETS):
         shutil.copy(f, out / f.name)
         files.append(out / f.name)

@@ -571,6 +571,189 @@ def main() -> None:
         else:
             i += 1
 
+    # refinement 5b: the books with no inquits. The source's spans there come from an English translation's quotation marks and leave
+    # the Song of Songs nearly silent (3 quotations) and Kohelet in pieces; both are rebuilt from the Hebrew text alone.
+    # - The Song: who speaks each verse, by its forms: "you" feminine singular, or the man's words for her with "my" (רַעְיָתִי, כַּלָּה,
+    #   אֲחֹתִי, יוֹנָתִי, תַּמָּתִי) -> the man; "you" masculine singular, "דּוֹדִי", or "I" with a feminine predicate ("שְׁחוֹרָה אֲנִי",
+    #   "חוֹלַת אַהֲבָה אָנִי") -> the woman; "דּוֹדֵךְ" (her beloved, asked about: 5:9, 6:1), "מִי זֹאת" (3:6, 6:10, 8:5), or "you"
+    #   feminine singular spoken by "we" with no "I" (7:1) -> the chorus. A verse with none of these, only "he"/"his" body (5:10-16)
+    #   -> the woman, only "she"/"her" -> the man. A verse still open between two verses of the same voice (not the chorus) takes
+    #   it; the others stay outside quotations and are listed in build.json. Each run of verses of one voice is one quotation;
+    #   its speaker is named by the word the other voice calls them by (_name_keys).
+    # - Kohelet: one quotation of קֹהֶלֶת from 1:2 to 12:8 (the book's own frame: "אָמַר קֹהֶלֶת", 1:2 and 12:8); 1:1 and 12:9-14 are
+    #   the narrator's. Quotations inside it come from the nesting steps below.
+    voices: dict = {"song verses": collections.Counter(), "song open": []}
+    VOICE = {"M": ("man (Song)", "רַעְיָה"), "W": ("woman (Song)", "דּוֹד"), "C": ("daughters of Jerusalem", "בַּת"),
+             "B": ("her brothers (Song)", "בֵּן")}
+    if sref is not None and any(sg["book"] in ("SNG", "ECC") for sg in segs):
+        drop = [sp for sp in spans if sp["first"][:2] in ("21", "22")]
+        for sp in drop:
+            spans.remove(sp)
+        for x, sg in enumerate(segs):
+            if sg["book"] in ("SNG", "ECC"):
+                seg_q[x] = (None, 0.0)
+        voices["source quotations replaced"] = len(drop)
+        mw = {r[0]: (r[0], D._n(r[1]), *r[2:]) for r in sref.execute("SELECT key, lemma, class, person, number, gender FROM macula_words WHERE book='SNG'")}
+        N = D._n
+        man_terms = {N(x) for x in ("רַעְיָה", "כַּלָּה", "אָחוֹת", "יוֹנָה", "תַּם")}
+        by_verse: dict = {}
+        for x, sg in enumerate(segs):
+            if sg["book"] == "SNG":
+                by_verse.setdefault((sg["chapter"], sg["verse"]), []).append(x)
+        name_word: dict = {}                       # voice -> the first word the other voice calls them by
+        voice_of: dict = {}
+        for v, xs in by_verse.items():
+            ws = [mw[k] for x in xs for k in segs[x]["words"] if k in mw]
+            e = collections.Counter()
+            has1s = fem_pred = has2pl = False
+            for i, (k, lem, cl, pe, nu, ge) in enumerate(ws):
+                suf = ws[i + 1] if i + 1 < len(ws) and ws[i + 1][2] == "pron" and ws[i + 1][0][:11] == k[:11] else None
+                if pe == "second" and nu == "singular" and ge in ("feminine", "masculine"):
+                    e["M" if ge == "feminine" else "W"] += 1
+                has2pl |= pe == "second" and nu == "plural"
+                has1s |= pe == "first" and nu == "singular"
+                fem_pred |= pe == "" and cl in ("adj", "verb") and nu == "singular" and ge == "feminine"
+                if cl == "noun" and suf:
+                    if suf[3] == "first" and suf[4] == "singular" and lem == N("דּוֹד"):
+                        e["W"] += 2
+                        name_word.setdefault("M", k)
+                    if suf[3] == "first" and suf[4] == "singular" and lem in man_terms:
+                        e["M"] += 2
+                        if lem == N("רַעְיָה"):
+                            name_word.setdefault("W", k)
+                    if suf[3] == "second" and suf[5] == "feminine" and lem == N("דּוֹד") and nu == "singular":
+                        e["C"] += 4
+                    if suf[3] == "third" and suf[4] == "singular":
+                        e["w3" if suf[5] == "masculine" else "m3"] += 1
+            lem = [w[1] for w in ws]
+            if any(w[1] == N("אָחוֹת") and i2 + 1 < len(ws) and ws[i2 + 1][3] == "first" and ws[i2 + 1][4] == "plural"
+                   for i2, w in enumerate(ws)):
+                e["B"] += 4                          # "אָחוֹת לָנוּ קְטַנָּה … לַאֲחֹתֵנוּ": her brothers (8:8; בְּנֵי אִמִּי, 1:6)
+            if any(a == N("מִי") and b == N("זֹאת") for a, b in zip(lem, lem[1:])):
+                e["C"] += 3
+            if N("אֲנִי") in lem and any(w[2] == "noun" and w[4] == "singular" and w[5] == "feminine" for w in ws):
+                fem_pred = True
+            if has1s and fem_pred and not e["M"]:
+                e["W"] += 2
+            if has1s and has2pl and not e["M"] and not e["C"]:
+                e["W"] += 1                          # "הִשְׁבַּעְתִּי אֶתְכֶם בְּנוֹת יְרוּשָׁלִַם"
+            w3, m3 = e.pop("w3", 0), e.pop("m3", 0)
+            if not e and w3 >= 2 and not m3:
+                e["W"] += 1
+            if not e and m3 >= 2 and not w3:
+                e["M"] += 1
+            if e["M"] and not has1s and any(w[3] == "first" and w[4] == "plural" for w in ws):
+                e["C"] += e["M"] + 1                 # "שׁוּבִי … וְנֶחֱזֶה־בָּךְ"
+            best = e.most_common(2)
+            voice_of[v] = best[0][0] if best and best[0][1] and (len(best) == 1 or best[0][1] > best[1][1]) else ""
+            if v == (1, 1):
+                voice_of[v] = "T"                    # the title
+            if voice_of[v] == "C":
+                for x in xs:
+                    for k in segs[x]["words"]:
+                        if k in mw and mw[k][1] == N("בַּת") and "C" not in name_word:
+                            name_word["C"] = k
+        ks = list(voice_of)
+        # the woman reports his words ("עָנָה דוֹדִי וְאָמַר לִי", 2:10; "קוֹל דּוֹדִי דוֹפֵק", 5:2): the verse is hers, and so are the
+        # man's verses right after it; his words inside her speech are nested by the steps below
+        reported = 0
+        for i, v in enumerate(ks):
+            ws = [mw[k] for x in by_verse[v] for k in segs[x]["words"] if k in mw]
+            dodi = any(w[1] == N("דּוֹד") and i2 + 1 < len(ws) and ws[i2 + 1][3] == "first" and ws[i2 + 1][4] == "singular"
+                       for i2, w in enumerate(ws))
+            says = any(saying(segs[x]) for x in by_verse[v]) or any(w[1] == N("קוֹל") for w in ws)
+            if dodi and says and voice_of[v] != "W":
+                voice_of[v] = "W"
+                reported += 1
+                for u in ks[i + 1:]:                 # his words, and the verses with no voice of their own among them (2:11-12)
+                    if voice_of[u] not in ("M", ""):
+                        break
+                    if not voice_of[u] and not any(voice_of[t] == "M" for t in ks[ks.index(u) + 1:ks.index(u) + 3]):
+                        break
+                    voice_of[u] = "W"
+                    reported += 1
+        for i, v in enumerate(ks[1:], 1):            # "we" with no "I" or "you" right after the brothers' verse goes on with them (8:9)
+            ws = [mw[k] for x in by_verse[v] for k in segs[x]["words"] if k in mw]
+            if voice_of[ks[i - 1]] == "B" and not voice_of[v] and any(w[3] == "first" and w[4] == "plural" for w in ws) \
+                    and not any(w[3] == "second" or (w[3] == "first" and w[4] == "singular") for w in ws):
+                voice_of[v] = "B"
+        filled = {}
+        for i, v in enumerate(ks):
+            if not voice_of[v]:
+                a = next((voice_of[x] for x in reversed(ks[:i]) if voice_of[x]), "")
+                b = next((voice_of[x] for x in ks[i + 1:] if voice_of[x]), "")
+                if a == b and a in ("M", "W"):
+                    filled[v] = a
+        voice_of.update(filled)
+        voices["song verses"].update({"man": sum(x == "M" for x in voice_of.values()), "woman": sum(x == "W" for x in voice_of.values()),
+                                      "chorus": sum(x == "C" for x in voice_of.values()),
+                                      "her brothers": sum(x == "B" for x in voice_of.values()), "filled from both sides": len(filled),
+                                      "open": sum(not x for x in voice_of.values()), "the woman reporting his words": reported})
+        voices["song open"] = [f"SNG {c}:{v}" for (c, v), x in voice_of.items() if not x]
+        mk = sorted(mw)
+        name_word["B"] = next((f"{k} {mk[i + 1]}" for i, k in enumerate(mk[:-1]) if mw[k][1] == N("בֵּן") and mw[mk[i + 1]][1] == N("אֵם")), "")
+        if "C" not in name_word:                     # the chorus is named where the woman addresses it (1:5)
+            name_word["C"] = next((k for k, r in mw.items() if r[1] == N("בַּת")), "")
+        # per segment: the verse's voice, but "מִי זֹאת" and the lines after it with no "I" or "you" are the chorus inside another
+        # voice's verse (8:5a, before the woman's "עוֹרַרְתִּיךָ")
+        sx = [x for v in ks for x in by_verse[v]]
+        seg_voice = {x: voice_of[v] for v in ks for x in by_verse[v]}
+        for v in ks:
+            if voice_of[v] == "C":
+                continue
+            xs = by_verse[v]
+            for y, x in enumerate(xs):
+                lw = [mw[k][1] for k in segs[x]["words"] if k in mw]
+                if any(p == N("מִי") and q == N("זֹאת") for p, q in zip(lw, lw[1:])):
+                    for z in xs[y:]:
+                        if z != x and any(mw[k][3] in ("first", "second") for k in segs[z]["words"] if k in mw):
+                            break
+                        seg_voice[z] = "C"
+                        voices["song verses"]["chorus lines inside another voice's verse"] += 1
+                    break
+        n = 0
+        i = 0
+        while i < len(sx):
+            vo = seg_voice[sx[i]]
+            j = i
+            while j + 1 < len(sx) and seg_voice[sx[j + 1]] == vo:
+                j += 1
+            if vo in VOICE:
+                a, b = sx[i], sx[j]
+                n += 1
+                label, _ = VOICE[vo]
+                nk = name_word.get(vo, "")
+                if vo == "C" and nk:                 # "בְּנוֹת יְרוּשָׁלִַם": the noun and the name after it
+                    nxt = sorted(k for k in mw if k > nk)[:2]
+                    nk = " ".join([nk] + [k for k in nxt if "".join(ch for ch in mw[k][1] if "א" <= ch <= "ת") == "ירושלם"][:1])
+                sp = {"id": f"V{n:05d}", "speaker": label, "speaker_hebrew": "", "alt_speaker": "", "divine": "",
+                      "quote_type": "song voice", "basis": "song voices", "first": segs[a]["first"], "last": segs[b]["last"],
+                      "from": f"SNG {segs[a]['chapter']}:{segs[a]['verse']}", "to": f"SNG {segs[b]['chapter']}:{segs[b]['verse']}",
+                      "start_fit": "segment start", "end_fit": "segment end", "pieces": 1, "inquit": "",
+                      "_name_keys": [nk.split()] if nk else None, "_name_basis": "address"}
+                spans.append(sp)
+                for x in range(a, b + 1):
+                    seg_q[x] = (sp, 1.0)
+            i = j + 1
+        voices["song quotations"] = n
+        ecc = [x for x, sg in enumerate(segs) if sg["book"] == "ECC"]
+        if ecc:
+            a = next(x for x in ecc if (segs[x]["chapter"], segs[x]["verse"]) >= (1, 2))
+            b = max(x for x in ecc if (segs[x]["chapter"], segs[x]["verse"]) <= (12, 8))
+            qk = next((k for x in ecc if (segs[x]["chapter"], segs[x]["verse"]) == (1, 2) for k in segs[x]["words"]
+                       if k in tok and D._n(tok[k]["lemma"]) == D._n("קֹהֶלֶת")), "")
+            voices["kohelet key"] = qk
+            sp = {"id": "V10001", "speaker": "Solomon, king", "speaker_hebrew": "קֹהֶלֶת", "alt_speaker": "", "divine": "",
+                  "quote_type": "book voice", "basis": "book voice", "first": segs[a]["first"], "last": segs[b]["last"],
+                  "from": "ECC 1:2", "to": "ECC 12:8", "start_fit": "segment start", "end_fit": "segment end", "pieces": 1,
+                  "inquit": "", "_name_keys": [[qk]] if qk else None, "_name_basis": "inquit"}
+            spans.append(sp)
+            for x in range(a, b + 1):
+                seg_q[x] = (sp, 1.0)
+            voices["kohelet"] = f"{sp['from']}-{sp['to']}"
+        spans.sort(key=lambda q: q["first"])
+        starts[:] = [q["first"] for q in spans]
+
     # refinement 6: a quotation that ends on an inquit ("וַיֹּאמֶר …" as its last line: the English quotation mark closed after it)
     # ends before it; the inquit introduces the next speech (the mirror of refinement 1). A quotation that goes on after a
     # "וַיֹּאמֶר" is left as it is: that can be a story the speaker tells (Micaiah's vision, 1 Kgs 22:19-23; Jotham's fable)
@@ -987,6 +1170,7 @@ def main() -> None:
                     innermost[y] = q
 
     voted = 0
+    voted_v = 0
     for sp in spans:
         deep = (sp.get("_votes") or {}).get("deep", {})
         idx = [i for i in range(order[sp["first"]], order[sp["last"]] + 1) if seg_q[i][0] is sp]
@@ -1022,7 +1206,9 @@ def main() -> None:
             if not who and v and v["person"] == "third" and not subject_words(iq):
                 who = "(they)" if v.get("number") == "plural" else "(he/she)"   # the subject is only in the verb
             voted += 1
-            q = {"id": f"{sp['id']}.t{voted}", "speaker": who, "speaker_hebrew": subject_words(iq) if iq else "", "level": lv + 1, "parent": outer["id"],
+            if sp["id"].startswith("V"):             # the rebuilt books count their own, so the ids elsewhere stay as they were
+                voted_v += 1
+            q = {"id": f"{sp['id']}.t{voted_v if sp['id'].startswith('V') else voted - voted_v}", "speaker": who, "speaker_hebrew": subject_words(iq) if iq else "", "level": lv + 1, "parent": outer["id"],
                  "first": segs[a]["first"], "last": segs[b]["last"], "from": f"{segs[a]['book']} {segs[a]['chapter']}:{segs[a]['verse']}",
                  "to": f"{segs[b]['book']} {segs[b]['chapter']}:{segs[b]['verse']}", "inquit": iq["text"] if iq else "", "alt_speaker": "",
                  "divine": "Y" if who == "God" else "", "quote_type": "nested", "basis": "translations", "start_fit": "segment start",
@@ -1629,13 +1815,26 @@ def main() -> None:
     # who speaks, named in Hebrew from the text (macula.hebrew_speakers: the inquit's subject), or by the words a review row gives;
     # the English labels above (Clear's, Glyssen's, the prophets table) only steer the build and go to _work/labels.tsv
     finder = hebrew_speakers.Finder(con, sqlite3.connect(f"file:{spine}?mode=ro", uri=True))
+    # refinement 5b, continued: quotations inside the Song's and Kohelet's voices that the source's labels give to one of those voices
+    # ("beloved", "Solomon, king", "maidens"; Kohelet as "Solomon, king") are that voice, and named as it is
+    song_label = {"beloved": "W", "Solomon, king": "M", "maidens": "C", "brothers of beloved": "B", "her brothers (Song)": "B", "woman (Song)": "W", "man (Song)": "M", "daughters of Jerusalem": "C"}
+    song_keys = {vo: q["_name_keys"] for q in allq if q.get("basis") == "song voices" and q.get("_name_keys")
+                 for vo in [next(k for k, (lb, _) in VOICE.items() if lb == q["speaker"])]}
+    for q in allq:
+        if q["first"][:2] == "22" and q.get("speaker") in song_label and q.get("basis") != "song voices":
+            vo = song_label[q["speaker"]]
+            q["speaker"] = VOICE[vo][0]
+            if not q.get("_name_keys") and vo in song_keys:
+                q["_name_keys"], q["_name_basis"] = song_keys[vo], "same speaker in book"
+        if q["first"][:2] == "21" and q.get("speaker") == "Solomon, king" and not q.get("_name_keys") and voices.get("kohelet key"):
+            q["_name_keys"], q["_name_basis"] = [[voices["kohelet key"]]], "inquit" if q.get("basis") == "book voice" else "same speaker in book"
     named = collections.Counter()
     for q in allq:
         if q.get("_name_keys"):
             parts = [[k for k in p if k in tok] for p in q["_name_keys"]]
             q["name"] = ", ".join(" ".join(D._n(tok[k]["lemma"]) for k in p) for p in parts if p)
-            q["name_ref"], q["name_basis"] = " ".join(k for p in parts for k in p), "review"
-            named["review"] += 1
+            q["name_ref"], q["name_basis"] = " ".join(k for p in parts for k in p), q.get("_name_basis", "review")
+            named[q["name_basis"]] += 1
             continue
         x = finder(q["first"], q["last"])
         q["name"], q["name_ref"], q["name_basis"] = ", ".join(x["names"]), " ".join(x["refs"]), "inquit" if x["names"] else ""
@@ -1684,10 +1883,44 @@ def main() -> None:
         q["name_basis"] = "same speaker in book" if same else "same speaker in Bible"
         named[q["name_basis"]] += 1
     character = characters(allq, tok)
+    # readers' requests (Gilyon, 2026-12-14):
+    # - a quotation with no speaker_id whose naming words (speaker_ref) name another quotation's speaker takes that speaker's id
+    #   (the one most such quotations have, more than half of them), and its name and members (Exod 3:14, L00069: אֱלֹהִים as q00529)
+    # - every quotation of God (c0001) is marked divine
+    # - speaker_lexemes / speaker_name_lexemes: the lexeme of each word in speaker_ref / speaker_name_ref, in the same order, as the
+    #   aligner's lexeme ids ("hbo:" and MACULA's Strong's number, the keys of lexeme-alignments' top.json)
+    by_ref: dict = collections.defaultdict(collections.Counter)
+    for q in allq:
+        if q.get("speaker_id") and q.get("name_ref"):
+            by_ref[q["name_ref"]][q["speaker_id"]] += 1
+    donors = collections.defaultdict(list)
+    for q in allq:
+        if q.get("speaker_id"):
+            donors[q["speaker_id"]].append(q)
+    for q in allq:
+        c = by_ref.get(q.get("name_ref") or "") if not q.get("speaker_id") else None
+        if not c:
+            continue
+        top, n = c.most_common(1)[0]
+        if n * 2 <= sum(c.values()):
+            continue
+        d = min(donors[top], key=lambda x: (x["first"][:2] != q["first"][:2], abs(int(x["first"]) - int(q["first"]))))
+        q["speaker_id"] = top
+        for f in ("speaker_name", "speaker_name_ref", "speaker_members"):
+            q[f] = d.get(f, "")
+        character["ids from the same naming words"] += 1
+    for q in allq:
+        if q.get("speaker_id") == "c0001" and q.get("divine") != "Y":
+            q["divine"] = "Y"
+            character["divine marks added"] += 1
+    strong = {k: s_ for k, s_ in sref.execute("SELECT key, strong FROM macula_words WHERE lang='hbo'")} if sref is not None else {}
+    for q in allq:
+        for src, dst in (("name_ref", "speaker_lexemes"), ("speaker_name_ref", "speaker_name_lexemes")):
+            q[dst] = " ".join(f"hbo:{strong[k]}" if strong.get(k) else "-" for k in (q.get(src) or "").split())
     unknown = sorted({fr for fr in frame if fr and fr not in frame_hebrew})
     if unknown:
         raise SystemExit(f"frames with no Hebrew name (prophets.tsv name_key, corrections.tsv name_key, a psalm title): {unknown}")
-    cols = ["id", "level", "parent", "speaker", "speaker_ref", "speaker_basis", "alt_eng", "speaker_id", "speaker_name", "speaker_name_ref", "speaker_members", "divine", "quote_type", "basis", "first", "last", "from", "to", "start_fit",
+    cols = ["id", "level", "parent", "speaker", "speaker_ref", "speaker_basis", "alt_eng", "speaker_id", "speaker_name", "speaker_name_ref", "speaker_members", "speaker_lexemes", "speaker_name_lexemes", "divine", "quote_type", "basis", "first", "last", "from", "to", "start_fit",
             "end_fit", "pieces", "inquit"]
     with open(OUT / "quotations.tsv", "w", encoding="utf-8") as fh:
         fh.write("# Hebrew speaker layer: Clear's quotation spans (CC BY 4.0) on MACULA's Hebrew words, with the quotations nested inside\n")
@@ -1696,6 +1929,7 @@ def main() -> None:
         fh.write("# words' keys); alt_eng: the speaker data's English label, only where no Hebrew name is found; speaker_id: one person\n")
         fh.write("# across quotations; speaker_name, speaker_name_ref: that person's proper name in the text and the words that give it\n")
         fh.write("# speaker_members: where several speak (a group id), the speaker_ids of the people its inquit names who are characters of their own\n")
+        fh.write("# speaker_lexemes, speaker_name_lexemes: the lexeme of each word of speaker_ref / speaker_name_ref, same order, as hbo:<MACULA Strong's>\n")
         fh.write("\t".join(cols) + "\n")
         for q in allq:
             fh.write("\t".join(str({"speaker": q["name"], "speaker_ref": q["name_ref"], "speaker_basis": q["name_basis"]}.get(c, q.get(c, ""))) for c in cols) + "\n")
@@ -1788,6 +2022,12 @@ def main() -> None:
              f" (speaker_name): {character['characters named']}, on {character['named'] + character['named by hand']} quotations"
              f" ({character['named by hand']} through a hand-given name_key); groups (several speak, speaker_members): {character['groups']},"
              f" on {character['group quotations']} quotations ({character['group quotations with members']} with members)",
+             f"- readers' requests (Gilyon, 2026-12-14): speaker_id from the same naming words on {character['ids from the same naming words']}"
+             f" quotations; God's quotations marked divine: {character['divine marks added']}; lexeme ids of the naming words"
+             " (speaker_lexemes, speaker_name_lexemes)",
+             f"- refinement 5b, books with no inquits rebuilt from the Hebrew (source quotations replaced: {voices.get('source quotations replaced', 0)}):"
+             f" the Song's verses by voice {dict(voices['song verses'])}, in {voices.get('song quotations', 0)} quotations; open:"
+             f" {', '.join(voices['song open']) or 'none'}; Kohelet's voice {voices.get('kohelet', '-')}",
              f"- refinement 7, touching pieces of a voice implied in the outer speech (Glyssen's Implicit) joined into one speech: {implicit}",
              "- one structure (quotations, segment levels and innermost quotations made to agree): "
              + (", ".join(f"{k} {v}" for k, v in consistent.most_common()) or "nothing to change"),

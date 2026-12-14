@@ -27,7 +27,7 @@ from macula.release_reference_status import code, sha256
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
-VERSION = "v0.9"
+VERSION = "v0.10"
 REPO = "bcv-commons/addressees"
 ENTITY_COLS = {"speaker", "addressee", "second_person", "member_of_plural"}
 INTS = {"spoke", "addressed", "father", "mother", "partners", "children"}
@@ -126,10 +126,11 @@ person to a crowd. This dataset gives each quotation of the Hebrew Bible ({h['qu
 |---|---|
 | `corpus`, `quote`, `first` | hbo / grc, the quotation id of the bcv-commons speaker layers, its first clause key |
 | `speaker_id`, `speaker` | the speaker-layer character id, and the speaker's entity code |
-| `addressee` | the hearer: an entity code (`e…`, as in bcv-commons/reference-status), or `lemma:<Strong's or lemma>` where the inquit names a hearer no entity covers ("the people", "the vessels") |
+| `addressee` | the hearer: an entity code (`e…`, as in bcv-commons/reference-status), or `lemma:<Strong's or lemma>` where the inquit names a hearer no entity covers ("the people", "the vessels"). From v0.10 the lemma is always a noun, adjective or numeral, or a participle used as a noun ("watchman", "traders", "the invited"): where the hearer word is a pronoun whose reference MACULA ends on a verb or a function word, the reference is followed on to a noun (the verb's subject: Ruth 1:20 "to them" -> the women of the town; a preposition's object: 2 Kgs 2:3 -> Elisha) that agrees with it in number, else `addressee` is left empty |
 | `addressee_id` | the hearer's speaker-layer character ids, where the hearer also speaks |
 | `basis` | `inquit`: the speech clause names the hearer (Hebrew אֶל / לְ / עַל or the object of צִוָּה; Greek a dative, πρός, or the object of asking verbs); `second_person`: the commonest entity the quotation's second-person words refer to; `turn`: a reply to the quotation before, which was said to this speaker (never the quotation around it, v0.6); `messenger` (v0.6, Hebrew): the hearer of the messenger's own speech, for the words a formula opens (כֹּה אָמַר יְהוָה) and for the formula's quotation; `review` (v0.3): a review row names the words of the text that name the hearer, where the rules went wrong; empty: not found |
 | `addressee_words` | the inquit word naming the hearer (MACULA id) |
+| `addressee_words_kind` | v0.10: what kind of word each of `addressee_words` is, same order: `explicit` (a noun, adjective, numeral, or a Hebrew participle used as a noun: נֹשֵׂא, שֹׁמֵר) or `pronominal` (a pronoun or pronoun suffix: אֲלֵיהֶן, αὐτοῖς). A pronominal word is no name for the hearer: a reader shows the entity or the `lemma:` instead |
 | `second_person` | the second-person check on its own, where it gives an entity |
 | `agree` | 1 / 0: whether the inquit and the second-person check agree, where both give an entity |
 | `plural` | 1 when the hearer is a group, the inquit word is plural, or `number` is plural |
@@ -144,6 +145,18 @@ Beside each Parquet file, the same rows as JSON Lines, for reading in a web page
 `first` key falls in that book, USFM codes GEN … MAL, MAT … REV) and `data/persons.jsonl`. Same columns and values, one object per
 line, made from the Parquet files of the same release (`build.json`, `jsonl`), so one revision pins both. The Parquet files stay
 the reference.
+
+## Changes in v0.10 (2026-12-14)
+
+On readers' reports (Gilyon, bibel.wiki). **Hearers named by a verb, a function word or a pronoun** (`lemma:1949` "be stirred"
+for "to them" in Ruth 1:20; "to", "and", "alas", "go", "their"): MACULA's reference of a pronoun suffix sometimes points at the
+verb or the preposition of the clause before, and that word's lemma was taken. Now the reference is followed on to a noun of the
+same number (the verb's subject, the preposition's object), or the hearer is left empty: Hebrew 102 rows (30 now name a noun or
+an entity, 72 empty), Greek 48 (empty; they named αὐτός, ὁ, σύ, τίς). No `lemma:` hearer names a pronoun, verb or function word
+now, apart from 9 participles used as nouns. **`addressee_words_kind`** (new): explicit or pronominal per hearer word.
+**The speaker layer v0.18**: the Song of Songs' and Kohelet's quotations are rebuilt (42 new rows, 22 gone, all in those two
+books); `speaker_id` is filled on 99 more rows where the speaker layer now gives one. Hebrew rows 5,087 (5,067), with a hearer
+2,771 (2,838); Greek rows 2,103, with a hearer 1,159 (1,205).
 
 ## Changes in v0.9 (2026-12-14)
 

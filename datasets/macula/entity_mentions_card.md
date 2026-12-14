@@ -55,7 +55,9 @@ so one revision pins both (`build.json`, `jsonl`). The Parquet files stay the re
 
 `entities.parquet` (@ENTS@: @TYPES@): `entity`, `type`, `gender` (`m`, `f` or empty), `lemmas` (`he:` / `arc:` / `el:` + the
 lemma: ACAI's, after a check (v0.2) that drops a lemma ACAI files under a neighbouring record or a particle in a lemma list; where all of a name's Hebrew lemmas are dropped, the MACULA lemmas of its mentions; from v0.4, where ACAI gives a record no lemma in a language at all (Moses, Joshua and most persons), the MACULA lemmas of its explicit words there, each of at least 2 words and 5% of them), `characters` (the speaker layers' character ids joined to it), `apocrypha_only`, `non_biblical`, `mentions`
-(rows here).
+(rows here), `proper` (v0.5: how many of ACAI's explicit mentions of the entity are proper nouns in MACULA; 0 for an
+entity the text names only by common nouns, "the officers", so a reader can prefer the entity's name to the words at a speech
+only where it is above 0).
 
 `kinship.parquet` (@KIN@ rows): `entity`, `relation` (father, mother, partner, offspring, sibling, tribe, group_origin,
 birth_place, death_place, possibly_same_as: ACAI's relation codes), `other`.
@@ -73,6 +75,11 @@ birth_place, death_place, possibly_same_as: ACAI's relation codes), `other`.
 
 The chain can only reach entities that ACAI links somewhere nearby. Where it reaches none, the word has no chain row.
 Pronouns that neither route resolves are not here. bcv-commons/reference-status lists them as `unresolved`.
+
+## Changes in v0.5 (2026-12-14)
+
+On Gilyon's report: `proper` in entities (see above). The speaker layer v0.18 (the Song of Songs' and Kohelet's voices; speaker
+ids filled from the same naming words) gives `characters` for the new speakers; nothing else changes.
 
 ## Changes in v0.4 (2026-12-14)
 

@@ -87,6 +87,12 @@ shape. It goes up only when a field is renamed, dropped or changes meaning; a ne
 never renumbered. Anchors (`first`, `last`, `pieces`, `lines`, `at`, `after`) are a first version and may follow a link-type
 specification later; that would be a schema change, listed here.
 
+- v0.3.9 (2026-12-14): on the speaker layer v0.18. The Song of Songs and Kohelet have their voices (SNG 246 facts, 199 before;
+  ECC 171, 221 before): the Song's man, woman, chorus and her brothers as quotations (`qt.song_voice`, found `qf.song_voices`,
+  named `sb.address`: the word the other voice calls them by), Kohelet one quotation from 1:2 to 12:8 (`qt.book_voice`,
+  `qf.book_voice`); new codes appended, one new domain value (`sd.106`). Elsewhere only `quote` facts change, 257 of them:
+  `speaker_id` filled where the naming words name another quotation's speaker (Job 11:4, 22:13: Job quoted by his friends), Isa
+  6:8, Num 26:65 and Judg 20:18 God's. Fact ids are numbered per build and move.
 - v0.3.8 (2026-12-14, Gilyon's report): the woe cue no longer takes Strong's 0189 אֱוִי, which is Evi, a king of Midian (Num
   31:8, Josh 13:21), not a cry: two `rg.woe` facts fewer. On the speaker layer v0.17: a quotation holds the quotations nested in
   it, so nine quotations end one word later (the verse's last word: Josh 20:6 מִשָּׁם, 2 Kgs 1:6 תָּמוּת) and two start earlier

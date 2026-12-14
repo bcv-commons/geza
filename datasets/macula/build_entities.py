@@ -59,6 +59,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import sys
 import unicodedata
 from pathlib import Path
 
@@ -447,9 +448,16 @@ def main() -> None:
             lex = re.sub(r"\s*\([IVX]+\)$", "", lex or "")              # MACULA Greek's homonym mark: βάτος (I) -> βάτος
             if lex and not (lang == "hbo" and unicodedata.normalize("NFD", lex) in particles):
                 expl_lemmas[(ent, lang)][lex] += 1
+    # proper: how many of an entity's explicit mentions are proper nouns in MACULA (Gilyon, 2026-12-14: a reader prefers the
+    # entity's name to the words at a speech only for one the text names by a proper noun, Rahab, not "the officers")
+    sys.path[:0] = [str(REPO / "shoresh")]
+    import trees_macula
+    tcon = sqlite3.connect(f"file:{trees_macula.trees_path()}?mode=ro", uri=True)
+    proper_w = {k for (k,) in tcon.execute("SELECT key FROM words WHERE wtype='proper'")}
+    n_proper = collections.Counter(r[1] for r in rows if r[3] == "explicit" and r[0] in proper_w)
     with open(OUT / "entities.tsv", "w", encoding="utf-8") as fh:
         fh.write("entity\tprimary\ttype\tsubtype\tgender\tlemmas\tapocrypha_only\tnon_biblical\tcharacters\t"
-                 "explicit\tpronominal\tsubject\tspeech\tlemmas_dropped\tlemmas_basis\n")
+                 "explicit\tpronominal\tsubject\tspeech\tproper\tlemmas_dropped\tlemmas_basis\n")
         lem_fig = collections.Counter()
         for i in sorted(recs):
             d = recs[i]
@@ -483,7 +491,7 @@ def main() -> None:
             fh.write("\t".join([i, primary[i], d["type"], sub, d.get("gender") or "", lem,
                                 "Y" if d.get("only_mentioned_in_apocrypha") else "", "Y" if d.get("non_biblical") else "",
                                 " ".join(sorted(ent_chars.get(i, []))),
-                                *(str(n_by[(i, k)]) for k in ("explicit", "pronominal", "subject", "speech")),
+                                *(str(n_by[(i, k)]) for k in ("explicit", "pronominal", "subject", "speech")), str(n_proper[i]),
                                 " | ".join(dropped), lbasis]) + "\n")
     kin, dangling = [], collections.Counter()
     for i in sorted(recs):
