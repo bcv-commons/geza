@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ALIGNER = Path(os.environ.get("LEXEME_ALIGNER", str(Path.home() / "dev/bcv-commons/lexeme-aligner")))
+ALIGNER = Path(os.environ.get("LEXEME_ALIGNER", os.environ.get("ANAF_FROZEN", str(Path.home() / "dev/frozen/anaf-2026-12-14"))))
 COMPACT = ALIGNER / "publish" / "compact-alignments"
 USJ_CACHE = ALIGNER / "pipeline" / "work" / "ingest-cache"
 STOPWORDS = ALIGNER / "publish" / "target-stopwords"

@@ -37,7 +37,7 @@ import examples_read_sheet  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-ALIGNER = os.path.join(os.path.dirname(ROOT), "lexeme-aligner")
+ALIGNER = os.environ.get("ANAF_FROZEN", os.path.expanduser("~/dev/frozen/anaf-2026-12-14"))   # anaf frozen 2026-12-14
 SPEC = os.path.join(ROOT, "internal-docs/source-examples-spec/SPEC.md")
 GLOSSED = os.path.join(ROOT, "internal-docs/source-examples-work/glossed")
 M = "datasets/macula/"

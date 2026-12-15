@@ -27,6 +27,7 @@ import sqlite3
 import subprocess
 import sys
 import unicodedata as ud
+import os
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -34,7 +35,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2] / d) for d in ("datasets
 import vrsmap  # noqa: E402
 
 OUT = HERE / "data" / "we-votes"
-USJ = Path.home() / "dev/bcv-commons/lexeme-aligner/pipeline/work/ingest-cache"
+USJ = Path(os.environ.get("ANAF_FROZEN", str(Path.home() / "dev/frozen/anaf-2026-12-14"))) / "pipeline/work/ingest-cache"
 LOWFAT = HERE / "lowfat-hbo.db"
 LSPINE = HERE / "lexeme-spine-macula.db"
 NT = {"MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM",

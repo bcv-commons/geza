@@ -21,7 +21,7 @@ ROOT = HERE.parents[1]
 ALIGNED = ROOT / "resources" / "aligned_lex_hf"
 LANGS = ROOT / "resources" / "related_langs" / "languages.tsv"
 STOPWORDS = Path(os.environ.get("TARGET_STOPWORDS_DIR",
-                                str(Path.home() / "dev/bcv-commons/lexeme-aligner/publish/target-stopwords")))
+                                str(Path(os.environ.get("ANAF_FROZEN", str(Path.home() / "dev/frozen/anaf-2026-12-14"))) / "publish/target-stopwords")))
 OUT = ROOT / "resources" / "aligned_glosses" / "hbo.tsv"
 MIN_COUNT, MIN_CONF = 5, 0.5
 

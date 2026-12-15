@@ -30,6 +30,7 @@ import re
 import sqlite3
 import sys
 import unicodedata
+import os
 from pathlib import Path
 
 import pyarrow.compute as pc
@@ -121,7 +122,7 @@ def stopwords(lang: str) -> set[str]:
 
 
 GBT_DIR = Path(__import__("os").environ.get(
-    "GBT_OCCURRENCE_DIR", str(Path.home() / "dev/bcv-commons/lexeme-aligner/pipeline/work/occurrence_align")))
+    "GBT_OCCURRENCE_DIR", str(Path(os.environ.get("ANAF_FROZEN", str(Path.home() / "dev/frozen/anaf-2026-12-14"))) / "pipeline/work/occurrence_align")))
 GBT_MIN_ROWS = 100_000          # skip partial gloss projects (French has 1,300 rows)
 
 
