@@ -203,8 +203,8 @@ This set is about one verse, and it has a **direction**: "snake" can stand for "
 
 ## How it was made
 
-1. Pairs: `published_pairs.tsv` of semantic-neighbors, turned into exact words and looked at in both directions. Word a is a word that at least one of two
-   present-day New Testaments (Swahili, Ganda) has no known word for, word b one that at least one of them has. So the words are a choice made for one use, not a sample of the
+1. Pairs: `published_pairs.tsv` of semantic-neighbors, turned into exact words and looked at in both directions. Word a is a word for which our word links found no sure word in at least one of two
+   present-day New Testaments (Swahili, Ganda), which does not prove that it has none; word b is known in at least one of them. So the words are a choice made for one use, not a sample of the
    Tanakh. {wa} words a, {wb} words b; no names; no Aramaic.
 2. One verse for each word a, drawn at random from its places (17 words have more than one, by different pairs). A word with several senses is judged in the sense of that verse only.
 3. First judge: Claude Opus 5.5 (Anthropic), shown the verse with a marked, b in its dictionary form and a verse with b.
