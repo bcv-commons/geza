@@ -15,6 +15,10 @@ and two more:
   parallelism  a word pair of Hebrew poetry confirmed by scholars (T'OMIM). A mark only: the two are often contrasted or just go together, and on
                --evaluate such pairs were confirmed no more often than others
   v1_gate      how the pair passed in published_pairs.tsv (empty: it is not there)
+--by word: exact words (MACULA lexemes, hbo:6793 "cold" and hbo:6793a "shield") instead of Strong's numbers, columns word_a, word_b. vec, lxx, gloss, hnt
+and synoptic are counted per word; family is routed to the word whose glosses fit; lexicon, parallelism and v1_gate exist per number only and stand on
+every word of it. A verdict given per number (--llm) is kept only where both words are the main word of their number (DOMINANT of its uses); every other
+pair needs a verdict of its own (--llm-word). llm_by tells which.
 family = the same root in Brown-Driver-Briggs. opposite = `llm` only: no Hebrew source here names opposites.
 """
 from __future__ import annotations
@@ -34,6 +38,7 @@ from macula import build_greek_neighbors as G
 from macula.build_greek_neighbors import BRIDGE, CONTENT, LINKS, NATIVE, PCS, ROOT, SPINE, STOP, STORE, TOP, counts, order, pair, profile_pairs
 
 RES = ROOT / "resources"
+NT_SOURCE = G.HERE / "data" / "releases-2026-12-03" / "hebrew-nt-source-v0.4"
 VOICE = {**G.VOICE, "lxx": "greek", "hnt": "greek", "synoptic": "passages", "lexicon": None}
 OWN = ((NATIVE - {"hebrew", "gospels"}) | {"greek", "passages"}) - {"lexicon"}
 
@@ -47,15 +52,26 @@ def table(path):
     return csv.DictReader((x for x in open(path, encoding="utf-8") if not x.startswith("#")), delimiter="\t")
 
 
+DOMINANT = .8
+LEX = G.HERE / "lexeme-spine-macula.db"
+
+
 class Words:
-    def __init__(self):
+    def __init__(self, by="number"):
+        self.by = by
+        lex = dict(sqlite3.connect(f"file:{LEX}?mode=ro", uri=True).execute("SELECT key, lexeme FROM spine_words WHERE lexeme LIKE 'hbo:%'"))
         from macula.build_semantic_neighbors import non_content_strongs, proper_strongs
         c = lambda: collections.defaultdict(collections.Counter)  # noqa: E731
         self.n, self.lemmas, self.cls, self.gloss, self.langs = collections.Counter(), c(), c(), c(), c()
-        for lem, s, g, cl, la in sqlite3.connect(f"file:{SPINE}?mode=ro", uri=True).execute("SELECT lemma, strong, gloss, class, wlang FROM macula_words WHERE lang='hbo'"):
-            s = hs(s)
-            if not s:
+        self.of, self.number, self.words_of, self.text = {}, {}, c(), {}
+        for k, lem, s, g, cl, la in sqlite3.connect(f"file:{SPINE}?mode=ro", uri=True).execute(
+                "SELECT key, lemma, strong, gloss, class, wlang FROM macula_words WHERE lang='hbo' ORDER BY key"):
+            num = hs(s)
+            s = self.of[k] = num if by == "number" else lex[k]
+            if not num:
                 continue
+            self.number[s] = num
+            self.words_of[num][s] += 1
             self.n[s] += 1
             self.lemmas[s][lem] += 1
             self.cls[s][cl] += 1
@@ -68,19 +84,28 @@ class Words:
         from macula import build_lxx_bridge_tiers as T
         name = collections.defaultdict(collections.Counter)                       # MACULA's own mark: Np a name, Ng a people
         for r in T._rows(T._src(T.HBO_URL, "MACULA_HBO_TSV")):
-            if hs(r["strongnumberx"]):
-                name[hs(r["strongnumberx"])][(r["morph"] or "")[:2] in ("Np", "Ng")] += 1
-        names = {s for s, x in name.items() if x[True] > x[False]} | proper_strongs()
+            u = self.of.get(r["xml:id"][1:])
+            if u and hs(r["strongnumberx"]):
+                name[u][(r["morph"] or "")[:2] in ("Np", "Ng")] += 1
+        step = proper_strongs()
+        names = {s for s, x in name.items() if x[True] > x[False]} | {s for s in self.n if self.number[s] in step and len(self.words_of[self.number[s]]) == 1}
         func = non_content_strongs()
         assert len(names) > 1000 and func, "the lists of names and function words are missing"
-        self.keys = sorted(s for s in self.n if self.pos[s] in CONTENT and s not in names and (s not in func or self.pos[s] == "adv"))
+        self.keys = sorted(s for s in self.n if self.pos[s] in CONTENT and s not in names and (self.number[s] not in func or self.pos[s] == "adv"))
         self.content = set(self.keys)
+
+    def main(self, s):
+        x = self.words_of[self.number[s]]
+        return x[s] >= DOMINANT * sum(x.values())
 
 
 def vectors(w):
     import pyarrow.parquet as pq
     ix = {k: i for i, k in enumerate(w.keys)}
-    row = np.array([ix.get(hs(k[1:]) if k else None, -1) for k in pq.read_table(STORE / "tanakh.parquet", columns=["key"])["key"].to_pylist()])
+    stored = pq.read_table(STORE / "tanakh.parquet", columns=["key"])["key"].to_pylist()
+    units = list(w.of.values())                                               # the store has the words of the spine in its order
+    assert len(stored) == len(units) and all(hs(k[1:]) == w.number.get(u) for k, u in zip(stored, units) if k and u), "vector store and spine differ"
+    row = np.array([ix.get(u, -1) for u in units])
     X = np.load(STORE / "tanakh.npy", mmap_mode="r")
     A, n = np.zeros((len(w.keys), X.shape[1])), np.zeros(len(w.keys))
     for i in range(0, len(row), 50000):
@@ -110,31 +135,62 @@ def vectors(w):
 def septuagint(w):
     from macula import build_lxx_bridge_tiers as T
     C = collections.defaultdict(collections.Counter)
-    for h, gg in T.hebrew_words(T._src(T.HBO_URL, "MACULA_HBO_TSV")).values():
+    for k, (h, gg) in T.hebrew_words(T._src(T.HBO_URL, "MACULA_HBO_TSV")).items():
         for g in dict.fromkeys(gg):
-            C[f"H{h:04d}"][g] += 1
+            C[f"H{h:04d}" if w.by == "number" else w.of[k]][g] += 1
     return profile_pairs(C, w.content)
 
 
 def hebrew_nt(w):
     import pyarrow.parquet as pq
     C = collections.defaultdict(collections.Counter)
+    st = collections.Counter()
     for ed in ("heb_scg", "heb_mod"):
-        for r in pq.read_table(BRIDGE / f"{ed}.parquet", columns=["greek_strong", "greek_class", "hebrew_strong", "link"]).to_pylist():
+        at = collections.defaultdict(set)
+        if w.by == "word":                                # the NT words' lexemes: our assignment (lexeme_basis), read per verse, number and lemma
+            for r in pq.read_table(NT_SOURCE / ed / "words.parquet", columns=["book", "chapter", "verse", "strong", "lemma", "lexeme"]).to_pylist():
+                if r["lexeme"] and r["strong"]:
+                    v = (r["book"], r["chapter"], r["verse"], hs(r["strong"]))
+                    at[v].add(r["lexeme"])
+                    at[v + (r["lemma"],)].add(r["lexeme"])
+        for r in pq.read_table(BRIDGE / f"{ed}.parquet", columns=["greek_strong", "greek_class", "hebrew_strong", "hebrew_lemma", "link", "book", "chapter", "verse"]).to_pylist():
             if r["link"] in LINKS and r["greek_class"] in CONTENT and r["hebrew_strong"] and r["greek_strong"]:
-                C[hs(r["hebrew_strong"])][r["greek_strong"]] += 1
+                u = h = hs(r["hebrew_strong"])
+                if w.by == "word":
+                    v = (r["book"], r["chapter"], r["verse"], h)
+                    x = at.get(v + (r["hebrew_lemma"],)) or at.get(v) or set()
+                    if len(w.words_of[h]) == 1:
+                        u = next(iter(w.words_of[h]))
+                    elif len(x) == 1:
+                        u = next(iter(x))
+                        st["split number, word found"] += 1
+                    else:
+                        st["split number, word not found or two: left out"] += 1
+                        continue
+                C[u][r["greek_strong"]] += 1
+    if st:
+        print("hnt:", dict(st))
     return profile_pairs(C, w.content)
 
 
 def pairs_of(rows_, w):
+    """A table's pairs; one that has numbers only stands for all the words of them."""
     for r in rows_:
-        p = pair(hs(r["strong_a"]), hs(r["strong_b"]))
-        if p[0] != p[1] and set(p) <= w.content:
-            yield p, r
+        if w.by == "word" and r.get("lexeme_a"):
+            P = [(r["lexeme_a"], r["lexeme_b"])]
+        elif w.by == "word" and "word_a" in r:
+            P = [(r["word_a"], r["word_b"])]
+        elif w.by == "word":
+            P = [(x, y) for x in w.words_of[hs(r["strong_a"])] for y in w.words_of[hs(r["strong_b"])]]
+        else:
+            P = [(hs(r["strong_a"]), hs(r["strong_b"]))]
+        for p in P:
+            if p[0] != p[1] and set(p) <= w.content:
+                yield pair(*p), r
 
 
 def load(a):
-    w = Words()
+    w = Words(a.by)
     ix, sim, rank = vectors(w)
     S = {"lxx": septuagint(w), "hnt": hebrew_nt(w), "gloss": profile_pairs(w.gloss, w.content)}
     S["synoptic"] = collections.Counter()
@@ -143,12 +199,20 @@ def load(a):
     S["parallelism"] = {p for p, _ in pairs_of(table(RES / "parallelism" / "parallelism_pairs.tsv"), w)}
     S["lexicon"] = {p for p, _ in pairs_of(table(RES / "sefer_hashorashim" / "candidate_pairs.tsv"), w)}
     root = collections.defaultdict(set)
-    for r in table(RES / "bdb_roots" / "root_groups.tsv"):
-        root[hs(r["strong"])].add(r["root_id"])
+    if a.by == "number":
+        for r in table(RES / "bdb_roots" / "root_groups.tsv"):
+            root[hs(r["strong"])].add(r["root_id"])
+    else:
+        from macula.build_semantic_neighbors import _bdb_lexeme_pairs
+        for i, p in enumerate(_bdb_lexeme_pairs(w.content)):
+            for x in p:
+                root[x].add(i)
     v1 = {p: r["gate"] for p, r in pairs_of(table(a.v1), w)}
     llm = {}
     if a.llm:
-        llm = {p: r["verdict"] for p, r in pairs_of(table(a.llm), w)}
+        llm = {p: r["verdict"] for p, r in pairs_of(table(a.llm), w) if a.by == "number" or (w.main(p[0]) and w.main(p[1]))}
+        w.llm_word = {p: r["verdict"] for p, r in pairs_of(table(a.llm_word), w)} if a.llm_word else {}
+        llm.update(w.llm_word)
     else:
         for r in table(RES / "semantic_neighbors" / "llm_edges.tsv"):
             p = pair(hs(r["target"]), hs(r["neighbor"]))
@@ -174,7 +238,8 @@ def rows(a, data=None):
         x, y = p
         i, j = ix[x], ix[y]
         cos = float(sim[i, j])
-        r = {"strong_a": x, "strong_b": y, "class_a": w.pos[x], "class_b": w.pos[y], "uses_a": w.n[x], "uses_b": w.n[y],
+        A, B = ("strong_a", "strong_b") if w.by == "number" else ("word_a", "word_b")
+        r = {A: x, B: y, "class_a": w.pos[x], "class_b": w.pos[y], "uses_a": w.n[x], "uses_b": w.n[y],
              "near": round(float(near[i, j]), 3), "order_a": int(place[i, j]), "order_b": int(place[j, i]), "vec": round(cos, 3), "vec_rank": int(best[i, j])}
         sig = ["vec"] if counts("vec", cos, best[i, j], cos) else []
         for n in ("lxx", "hnt", "gloss"):
@@ -194,6 +259,9 @@ def rows(a, data=None):
         r["relation"] = "opposite" if r["opposite"] else "similar" if r["checked"] else ""
         r["checked_native"] = int(len(voices & OWN) >= 2)
         r["lang_a"], r["lang_b"], r["parallelism"], r["v1_gate"] = {"H": "hbo", "A": "arc"}[w.lang[x]], {"H": "hbo", "A": "arc"}[w.lang[y]], par, v1.get(p, "")
+        if w.by == "word":
+            r["split"] = int(len(w.words_of[w.number[x]]) > 1 or len(w.words_of[w.number[y]]) > 1)
+            r["llm_by"] = "" if not r["llm"] else "word" if p in w.llm_word else "number"
         out.append(r)
     return w, out
 
@@ -215,7 +283,7 @@ def evaluate(a):
              "greek": (lambda p: any(S[n].get(p, (0, 0))[0] >= .3 for n in ("lxx", "hnt")), cover(S["lxx"]) | cover(S["hnt"])),
              "english": (lambda p: S["gloss"].get(p, (0, 0))[0] >= .3, cover(S["gloss"])),
              "wordnet": (lambda p: p in hwn, cover(hwn))}
-    V = {pair(r["strong_a"], r["strong_b"]): {VOICE[n] for n in r["signals"].split("+") if n} - {"llm"} for r in R if not r["opposite"]}
+    V = {pair(*list(r.values())[:2]): {VOICE[n] for n in r["signals"].split("+") if n} - {"llm"} for r in R if not r["opposite"]}
     main3 = ("vectors", "greek", "english")
     print("held_out\tpair_found_by\twords\tpairs\tshare\trandom")
     for t, (hit, cov) in tests.items():
@@ -234,7 +302,7 @@ def evaluate(a):
             D = [int(sc[ix[x], ix[y]]) for p in hwn for x, y in (p, p[::-1]) if f(x)]
             print(f"# WordNet pairs ({len(hwn)}), {nm}, {lab}, {len(D)} lookups:", " ".join(f"first {q}: {sum(d <= q for d in D) / len(D):.3f}" for q in (1, 3, 5, 10)))
     for nm, f in (("checked", lambda r: "cross" in r["checked"]), ("native", lambda r: r["checked_native"]), ("llm yes", lambda r: r["llm"] == "yes"), ("v1", lambda r: r["v1_gate"])):
-        Q = {(r["strong_a"], r["strong_b"]) for r in R if f(r)}
+        Q = {tuple(list(r.values())[:2]) for r in R if f(r)}
         print(f"# {nm}: {len(Q)} pairs; finds {len(Q & hwn) / len(hwn):.3f} of the WordNet pairs")
 
 
@@ -243,6 +311,8 @@ def main():
     ap.add_argument("--out", type=Path)
     ap.add_argument("--llm", type=Path)
     ap.add_argument("--v1", type=Path, required=True, help="published_pairs.tsv")
+    ap.add_argument("--by", choices=["number", "word"], default="number")
+    ap.add_argument("--llm-word", type=Path, help="verdicts per exact word")
     ap.add_argument("--evaluate", action="store_true")
     a = ap.parse_args()
     if a.evaluate:
@@ -256,13 +326,14 @@ def main():
             c.writeheader()
             c.writerows(Q)
         assert (a.out / name).read_text(encoding="utf-8").isascii(), "only numbers and codes belong in the data"
-    near10 = sorted(((r[x], r["order_" + x[-1]], r[y], r) for r in R for x, y in (("strong_a", "strong_b"), ("strong_b", "strong_a")) if r["order_" + x[-1]] <= TOP), key=lambda t: t[:2])
+    one, two, u = ("strong_a", "strong_b", "strong") if a.by == "number" else ("word_a", "word_b", "word")
+    near10 = sorted(((r[x], r["order_" + x[-1]], r[y], r) for r in R for x, y in ((one, two), (two, one)) if r["order_" + x[-1]] <= TOP), key=lambda t: t[:2])
     assert len(near10) == TOP * len(w.keys)
     with open(a.out / "neighbours.tsv", "w", encoding="utf-8") as f:
-        f.write("strong\torder\tneighbour\tnear\tvec\tsignals\trelation\tchecked\tchecked_native\tuses\tneighbour_uses\n")
+        f.write(u + "\torder\tneighbour\tnear\tvec\tsignals\trelation\tchecked\tchecked_native\tuses\tneighbour_uses\n")
         for x, o, y, r in near10:
             f.write("\t".join(map(str, (x, o, y, r["near"], r["vec"], r["signals"], r["relation"], r["checked"], r["checked_native"], w.n[x], w.n[y]))) + "\n")
-    cov = lambda Q: {x for r in Q for x in (r["strong_a"], r["strong_b"])}  # noqa: E731
+    cov = lambda Q: {x for r in Q for x in (r[one], r[two])}  # noqa: E731
     sim = [r for r in kept if r["relation"] == "similar"]
     nat = [r for r in sim if r["checked_native"]]
     cross = [r for r in sim if "cross" in r["checked"]]
