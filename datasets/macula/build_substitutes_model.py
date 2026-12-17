@@ -1,7 +1,7 @@
 """hebrew-substitutes-model: can Hebrew word b stand in the place of word a in a verse? Verdicts of two models, no person's yet.
 
     cd datasets && ../shoresh/.venv/bin/python -m macula.build_substitutes_model judge --verdicts SUBSTITUTES.tsv --jev JEV.jsonl [--max-usd N] [--dry-run]
-    cd datasets && ../shoresh/.venv/bin/python -m macula.build_substitutes_model build --verdicts SUBSTITUTES.tsv --jev JEV.jsonl --out DIR
+    cd datasets && ../shoresh/.venv/bin/python -m macula.build_substitutes_model build --verdicts SUBSTITUTES.tsv [NEW.tsv ...] --jev JEV.jsonl [...] --out DIR
 
     cd datasets && ../shoresh/.venv/bin/python -m macula.build_substitutes_model opus --pairs PAIRS.tsv --task TASK.txt --closed CHAPTERS.tsv --store S.jsonl
                                                                                 --out NEW.tsv [--limit N] [--dry-run]
@@ -10,7 +10,7 @@ SUBSTITUTES.tsv = research's list (make-tanakh-research, lab/rk/substitutes.py):
 opus = the first judge on new pairs (word_a, hint_b, verse), in the form of research's program, so that old and new verdicts compare: Claude Opus 5.5, effort
 medium, 10 items a request, through the `claude` command (the subscription), random wrong hints mixed in; resumable. NEW.tsv has SUBSTITUTES.tsv's columns.
 judge = the second judge, Jev (TypeSafe; key in shoresh/.env): the same question and letters, verse and word classes from MACULA, and 200 random wrong
-hints as a control; resumable. build = substitutes.tsv (ids, references, letters and numbers only), the card and SHA256SUMS.
+hints as a control; resumable. build = substitutes.tsv (one batch per --verdicts file; ids, references, letters and numbers only), the card and SHA256SUMS.
 """
 import argparse
 import collections
@@ -44,7 +44,7 @@ LETTERS = {"S": "the same: the verse would say the same thing",
            "R": "related but different: the same scene or topic, but another thing, person, quality or action",
            "O": "opposite", "D": "nothing to do with A"}
 HEAD = ["word_a", "word_b", "verse", "agreed", "opus_verdict", "jev_verdict", "jev_p_usable", "person_verdict", "same_class", "opus_model", "opus_effort",
-        "opus_question", "jev_model", "date"]
+        "opus_question", "jev_model", "date", "batch"]
 
 
 def table(p):
@@ -90,8 +90,9 @@ def questions(rows):
 
 
 def judge(a):
-    rows = table(a.verdicts)
-    done = {json.loads(x)["id"] for x in open(a.jev, encoding="utf-8")} if a.jev.exists() else set()
+    (verdicts,), (store,) = a.verdicts, a.jev
+    rows = table(verdicts)
+    done = {json.loads(x)["id"] for x in open(store, encoding="utf-8")} if store.exists() else set()
     Q = questions(rows)
     todo = [q for q in Q if q["id"] not in done]
     print(f"{len(Q)} questions, {len(todo)} to ask")
@@ -112,7 +113,7 @@ def judge(a):
                     raise
                 time.sleep(2 * (i + 1))
     usd = 0.0
-    with ThreadPoolExecutor(8) as ex, open(a.jev, "a", encoding="utf-8") as f:
+    with ThreadPoolExecutor(8) as ex, open(store, "a", encoding="utf-8") as f:
         for i in range(0, len(todo), 80):
             if usd >= a.max_usd:
                 print("stopped at the cap")
@@ -192,16 +193,17 @@ def opus(a):
 
 def build(a):
     release_guard.check(a)
-    J = {j["id"]: j for j in map(json.loads, open(a.jev, encoding="utf-8")) if j["kind"] == "pair"}
-    K = [j for j in map(json.loads, open(a.jev, encoding="utf-8")) if j["kind"] == "control"]
+    A = [json.loads(x) for p in a.jev for x in open(p, encoding="utf-8")]
+    J = {j["id"]: j for j in A if j["kind"] == "pair"}
+    K = [j for j in A if j["kind"] == "control"]
     a.out.mkdir(parents=True, exist_ok=False)
     out = []
-    for r in table(a.verdicts):
+    for batch, r in ((str(i), r) for i, p in enumerate(a.verdicts, 1) for r in table(p)):
         j = J[key(r)]
         o, v = r["verdict"], j["choice"]
         agreed = "" if o == "U" else "disputed" if (o in USABLE) != (v in USABLE) else "usable" if o in USABLE else "not_usable"
         out.append([r["word_a"], r["hint_b"], r["verse"], agreed, o, v, f"{sum(j['p'].get(x, 0) for x in USABLE):.2f}", r["person_verdict"], r["same_class"],
-                    r["judge"], r["effort"], r["question"], j["model"], r["date"]])
+                    r["judge"], r["effort"], r["question"], j["model"], r["date"], batch])
     out.sort()
     with open(a.out / "substitutes.tsv", "w", encoding="utf-8") as f:
         f.writelines("\t".join(x) + "\n" for x in [HEAD, *out])
@@ -217,7 +219,16 @@ def build(a):
     for x, y in ((0, .1), (.1, .3), (.3, .5), (.5, .7), (.7, .9), (.9, 1.01)):
         B = [r for r in both if x <= float(r["jev_p_usable"]) < y]
         bands.append(f"| {x:.1f} to {min(y, 1):.1f} | {len(B):,} | {sum(r['opus_verdict'] in USABLE for r in B) / len(B):.2f} |")
-    f = {"n": f"{n:,}", "wa": f"{len({r['word_a'] for r in R}):,}", "wb": f"{len({r['word_b'] for r in R}):,}", "us": f"{ag['usable']:,}", "nu": f"{ag['not_usable']:,}",
+    batches = []
+    for b in sorted({r["batch"] for r in R}):
+        B = [r for r in R if r["batch"] == b]
+        c = collections.Counter(r["agreed"] for r in B)
+        batches.append(f"| {b} | {len(B):,} | {sum(r['opus_verdict'] in USABLE for r in B) / len(B):.0%} | {sum(r['jev_verdict'] in USABLE for r in B) / len(B):.0%} | {c['usable']:,} | "
+                       f"{c['disputed']:,} | {c['not_usable']:,} | {(c['usable'] + c['not_usable']) / (len(B) - c['']):.0%} |")
+    places = collections.defaultdict(set)
+    for r in R:
+        places[r["word_a"]].add(r["verse"])
+    f = {"batches": "\n".join(batches), "more": sum(len(x) > 1 for x in places.values()), "n": f"{n:,}", "wa": f"{len({r['word_a'] for r in R}):,}", "wb": f"{len({r['word_b'] for r in R}):,}", "us": f"{ag['usable']:,}", "nu": f"{ag['not_usable']:,}",
          "di": f"{ag['disputed']:,}", "un": ag[""], "wu": f"{len({r['word_a'] for r in R if r['agreed'] == 'usable'}):,}", "sh": f"{share:.0%}",
          "ka": f"{(share - chance) / (1 - chance):.2f}", "ctl": len(K), "acc": sum(j["choice"] in USABLE for j in K), "sc": f"{sum(r['same_class'] == '0' for r in R):,}",
          "jm": ", ".join(sorted({r["jev_model"] for r in R})), "bands": "\n".join(bands), "per": sum(bool(r["person_verdict"]) for r in R),
@@ -239,7 +250,7 @@ tags: [biblical-hebrew, lexicography, lexical-substitution, model-generated]
 configs:
 - {config_name: default, data_files: substitutes.tsv, sep: "\\t"}
 ---
-# Hebrew substitutes in a verse: verdicts of two models, v0.1
+# Hebrew substitutes in a verse: verdicts of two models, v0.2
 
 **Can Hebrew word b stand in the place of word a in this verse, with the meaning kept?** {n} pairs, each judged in one verse of the Tanakh by two language
 models. Ids, verse references, letters and numbers only: no Hebrew words, no glosses.
@@ -272,6 +283,7 @@ This set is about one verse, and it has a **direction**: "snake" can stand for "
 | `person_verdict` | empty: for a person's letter |
 | `same_class` | 1 = both are of one word class; 0 ({sc} rows) = a hint to the meaning, not a replacement in the sentence |
 | `opus_model`, `opus_effort`, `opus_question`, `jev_model`, `date` | who judged; `opus_question` = the first 16 digits of a sha256 over the question as asked |
+| `batch` | 1 = the rows of v0.1, 2 = new in v0.2 |
 
 | letter | if b stood there | Opus | Jev |
 |---|---|---|---|
@@ -279,17 +291,25 @@ This set is about one verse, and it has a **direction**: "snake" can stand for "
 
 ## How it was made
 
-1. Pairs: `published_pairs.tsv` of semantic-neighbors, turned into exact words and looked at in both directions. Word a is a word for which our word links found no sure word in at least one of two
-   present-day New Testaments (Swahili, Ganda), which does not prove that it has none; word b is known in at least one of them. So the words are a choice made for one use, not a sample of the
-   Tanakh. {wa} words a, {wb} words b; no names; no Aramaic.
-2. One verse for each word a, drawn at random from its places (17 words have more than one, by different pairs). A word with several senses is judged in the sense of that verse only.
+1. Pairs. Batch 1: `published_pairs.tsv` of semantic-neighbors, turned into exact words and looked at in both directions. Word a is a word for which our
+   word links found no sure word in at least one of two present-day New Testaments (Swahili, Ganda), which does not prove that it has none; word b is known in
+   at least one of them. Batch 2: the words a that got no usable hint from Opus in batch 1, with every other Hebrew word that semantic-neighbors v0.3 pairs with
+   them (`llm` = `yes`), known in those New Testaments or not. So the words are a choice made for one use, not a sample of the Tanakh. {wa} words a, {wb} words b;
+   no names; no Aramaic.
+2. One verse for each word a, drawn at random from its places ({more} words have more than one, by different pairs). A word with several senses is judged in the sense of that verse only.
 3. First judge: Claude Opus 5.5 (Anthropic), shown the verse with a marked, b in its dictionary form and a verse with b.
 4. Second judge: Jev ({jm}, TypeSafe), the same question and letters, without seeing the first verdict.
 
 ## How good is it
 
-- The two models agree on usable or not in {sh} of the rows (kappa {ka}): moderate agreement.
-- Random wrong pairs: Jev accepted {acc} of {ctl}; Opus 1 of 150 in an earlier round of this work.
+- The two models agree on usable or not in {sh} of the rows (kappa {ka}): only fair agreement, and lower in batch 2.
+- Random wrong pairs: Jev accepted {acc} of {ctl}; Opus 1 of 150 in an earlier round of batch 1, and 1 of 60 in batch 2.
+- By batch. The words of batch 2 are the harder ones, as their first hints had all failed:
+
+| batch | rows | Opus: usable | Jev: usable | both usable | disputed | neither | agree |
+|---|---|---|---|---|---|---|---|
+{batches}
+
 - Where Jev is sure, Opus mostly agrees:
 
 | `jev_p_usable` | rows | Opus says usable |
@@ -300,16 +320,16 @@ Agreement is not correctness: how often the agreed rows are right is not known u
 
 ## Sources and licence
 
-CC0. MACULA Hebrew (Clear Bible, CC BY 4.0) for text, word ids and classes; semantic-neighbors (CC0) for the pairs. The pairs were chosen and judged in
-make-tanakh-research, the second judge and this set made in bcv-commons. Code: `datasets/macula/build_substitutes_model.py`.
+CC0. MACULA Hebrew (Clear Bible, CC BY 4.0) for text, word ids and classes; semantic-neighbors (CC0) for the pairs. The pairs of batch 1 were chosen and judged
+in make-tanakh-research; batch 2, the second judge and this set were made in bcv-commons. Code: `datasets/macula/build_substitutes_model.py`.
 """
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["opus", "judge", "build"])
-    ap.add_argument("--verdicts", type=Path)
-    ap.add_argument("--jev", type=Path)
+    ap.add_argument("--verdicts", type=Path, nargs="+")
+    ap.add_argument("--jev", type=Path, nargs="+")
     ap.add_argument("--out", type=Path)
     for x in ("pairs", "task", "closed", "store"):
         ap.add_argument("--" + x, type=Path)
