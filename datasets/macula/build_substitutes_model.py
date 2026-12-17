@@ -3,18 +3,27 @@
     cd datasets && ../shoresh/.venv/bin/python -m macula.build_substitutes_model judge --verdicts SUBSTITUTES.tsv --jev JEV.jsonl [--max-usd N] [--dry-run]
     cd datasets && ../shoresh/.venv/bin/python -m macula.build_substitutes_model build --verdicts SUBSTITUTES.tsv --jev JEV.jsonl --out DIR
 
+    cd datasets && ../shoresh/.venv/bin/python -m macula.build_substitutes_model opus --pairs PAIRS.tsv --task TASK.txt --closed CHAPTERS.tsv --store S.jsonl
+                                                                                --out NEW.tsv [--limit N] [--dry-run]
+
 SUBSTITUTES.tsv = research's list (make-tanakh-research, lab/rk/substitutes.py): pairs of exact words with a verse and the verdict of Claude Opus 5.5.
+opus = the first judge on new pairs (word_a, hint_b, verse), in the form of research's program, so that old and new verdicts compare: Claude Opus 5.5, effort
+medium, 10 items a request, through the `claude` command (the subscription), random wrong hints mixed in; resumable. NEW.tsv has SUBSTITUTES.tsv's columns.
 judge = the second judge, Jev (TypeSafe; key in shoresh/.env): the same question and letters, verse and word classes from MACULA, and 200 random wrong
 hints as a control; resumable. build = substitutes.tsv (ids, references, letters and numbers only), the card and SHA256SUMS.
 """
 import argparse
 import collections
 import csv
+import datetime
 import hashlib
 import json
+import os
 import random
 import re
 import sqlite3
+import subprocess
+import tempfile
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +35,7 @@ from macula.build_hebrew_neighbors import Words
 
 USABLE = ("S", "G")
 CONTROLS = 200
+OPUS = "claude-opus-5-5"
 INSTRUCTIONS = ("Word A stands in this verse of the Hebrew Bible, marked « ». If Hebrew word B stood in A's place in this verse, in a fitting form, what would "
                 "happen to the meaning of the verse? Judge A by its meaning in this verse and B by its usual meaning; ignore style and sound.")
 LETTERS = {"S": "the same: the verse would say the same thing",
@@ -115,7 +125,73 @@ def judge(a):
     print(f"USD {usd:.3f}")
 
 
+def opus(a):
+    from macula import build_lxx_bridge_tiers as T
+    task, w = a.task.read_text(encoding="utf-8").rstrip("\n"), Words("word")
+    closed = {(r["book"], r["chapter"]) for r in table(a.closed)}
+    verse, at = collections.defaultdict(list), collections.defaultdict(list)
+    for r in csv.DictReader(open(T._src(T.HBO_URL, "MACULA_HBO_TSV"), encoding="utf-8"), delimiter="\t"):
+        m = re.match(r"(\S+) (\d+):(\d+)", r["ref"])
+        k, ref = r["xml:id"][1:], (m[1], int(m[2]), int(m[3]))
+        verse[ref].append((k, r["text"] or "", r["after"] or ""))
+        if (ref[0], str(ref[1])) not in closed and (ref[0], "all") not in closed and k in w.of:
+            at[w.of[k]].append((k, ref))
+
+    def mark(k, ref):
+        return " ".join("".join(("«" + t + "»" if i == k else t) + s for i, t, s in verse[ref]).split())
+    rng, rows, Q = random.Random(20261217), table(a.pairs), []
+    pairs, hints = {(r["word_a"], r["hint_b"]) for r in rows}, sorted({r["hint_b"] for r in rows})
+
+    def add(x, b, v, check):
+        here = [z for z in at[x] if "{} {}:{}".format(*z[1]) == v]
+        zb = rng.choice(at[b]) if at[b] else None
+        Q.append({"a": x, "b": b, "ref": v, "check": check, "text": f"Word A: {w.lemma[x]} ({w.pos[x]})\nVerse: {mark(*here[0])}\nWord B: {w.lemma[b]}\n"
+                  f"B in a verse: {mark(*zb) if zb and zb[1] != here[0][1] else '-'}"})
+    for r in rows:
+        add(r["word_a"], r["hint_b"], r["verse"], False)
+    for r in rng.sample(rows, 60):
+        add(r["word_a"], rng.choice([b for b in hints if w.pos[b] == w.pos[r["word_a"]] and b != r["word_a"] and (r["word_a"], b) not in pairs]), r["verse"], True)
+    rng.shuffle(Q)
+    done = {(x["a"], x["b"]) for x in map(json.loads, open(a.store, encoding="utf-8"))} if a.store.exists() else set()
+    todo = [q for q in Q if (q["a"], q["b"]) not in done][:a.limit]
+    print(f"{len(Q)} questions, {len(todo)} to ask")
+    if a.dry_run:
+        print(todo[0]["text"] if todo else "")
+        return
+    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "CLAUDECODE", "CLAUDE_EFFORT", "CLAUDE_PID") and not k.startswith("CLAUDE_CODE_")}
+
+    def one(b):
+        prompt = "\n\n".join(f"Item {i}\n{q['text']}" for i, q in enumerate(b, 1))
+        with tempfile.TemporaryDirectory() as d:
+            p = subprocess.run(["claude", "-p", "--model", OPUS, "--effort", "medium", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
+                                "--no-session-persistence", "--system-prompt", task, "--output-format", "json"],
+                               input=prompt, capture_output=True, text=True, cwd=d, env=env, timeout=1800)
+        o = json.loads(p.stdout)
+        if o.get("is_error"):
+            raise SystemExit(f"stopped: {str(o.get('result'))[:200]}")
+        return b, o["result"], sorted(o.get("modelUsage", {}))
+    models = collections.Counter()
+    with ThreadPoolExecutor(3) as ex, open(a.store, "a", encoding="utf-8") as f:
+        for b, text, used in ex.map(one, [todo[i:i + 10] for i in range(0, len(todo), 10)]):
+            models.update(used)
+            for ln in text.splitlines():
+                x = re.match(r"\s*(?:Item )?(\d+)\t([^\t]*)\t([^\t]*)\t\s*([SGNRODU])\s*$", ln)
+                if x and 1 <= int(x[1]) <= len(b):
+                    q = b[int(x[1]) - 1]
+                    f.write(json.dumps({"a": q["a"], "b": q["b"], "ref": q["ref"], "check": q["check"], "letter": x[4], "date": str(datetime.date.today()), "question":
+                                        hashlib.sha256((task + "\n" + q["text"]).encode()).hexdigest()[:16], "note_a": x[2], "note_b": x[3]}, ensure_ascii=False) + "\n")
+            f.flush()
+    S = [json.loads(x) for x in open(a.store, encoding="utf-8")]
+    chk = [x for x in S if x["check"]]
+    print("verdicts", len(S) - len(chk), "wrong hints accepted", sum(x["letter"] in USABLE for x in chk), "of", len(chk), "models", dict(models))
+    with open(a.out, "w", encoding="utf-8") as f:
+        f.write("word_a\thint_b\tverse\tverdict\tsame_class\tjudge\teffort\tdate\tquestion\tperson_verdict\tv1_gate\n")
+        for x in sorted((x for x in S if not x["check"]), key=lambda x: (x["a"], x["b"])):
+            f.write("\t".join([x["a"], x["b"], x["ref"], x["letter"], str(int(w.pos[x["a"]] == w.pos[x["b"]])), OPUS, "medium", x["date"], x["question"], "", ""]) + "\n")
+
+
 def build(a):
+    release_guard.check(a)
     J = {j["id"]: j for j in map(json.loads, open(a.jev, encoding="utf-8")) if j["kind"] == "pair"}
     K = [j for j in map(json.loads, open(a.jev, encoding="utf-8")) if j["kind"] == "control"]
     a.out.mkdir(parents=True, exist_ok=False)
@@ -231,17 +307,19 @@ make-tanakh-research, the second judge and this set made in bcv-commons. Code: `
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["judge", "build"])
-    ap.add_argument("--verdicts", type=Path, required=True)
-    ap.add_argument("--jev", type=Path, required=True)
+    ap.add_argument("cmd", choices=["opus", "judge", "build"])
+    ap.add_argument("--verdicts", type=Path)
+    ap.add_argument("--jev", type=Path)
     ap.add_argument("--out", type=Path)
+    for x in ("pairs", "task", "closed", "store"):
+        ap.add_argument("--" + x, type=Path)
+    ap.add_argument("--limit", type=int)
     ap.add_argument("--max-usd", type=float, default=1.0)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    release_guard.check(a)
     if a.cmd == "build" and not a.out:
         ap.error("build needs --out")
-    {"judge": judge, "build": build}[a.cmd](a)
+    {"opus": opus, "judge": judge, "build": build}[a.cmd](a)
 
 
 if __name__ == "__main__":
