@@ -8,7 +8,8 @@
 
 SUBSTITUTES.tsv = research's list (make-tanakh-research, lab/rk/substitutes.py): pairs of exact words with a verse and the verdict of Claude Opus 5.5.
 opus = the first judge on new pairs (word_a, hint_b, verse), in the form of research's program, so that old and new verdicts compare: Claude Opus 5.5, effort
-medium, 10 items a request, through the `claude` command (the subscription), random wrong hints mixed in; resumable. NEW.tsv has SUBSTITUTES.tsv's columns.
+medium, 10 items a request, through the `claude` command (the subscription), random wrong hints mixed in; resumable. A pair without a verse gets one
+random open place of word a, the same for all pairs of that word. NEW.tsv has SUBSTITUTES.tsv's columns.
 judge = the second judge, Jev (TypeSafe; key in shoresh/.env): the same question and letters, verse and word classes from MACULA, and 200 random wrong
 hints as a control; resumable. build = substitutes.tsv (one batch per --verdicts file; ids, references, letters and numbers only), the card and SHA256SUMS.
 """
@@ -91,9 +92,11 @@ def questions(rows):
 
 def judge(a):
     (verdicts,), (store,) = a.verdicts, a.jev
-    rows = table(verdicts)
+    run_jev(questions(table(verdicts)), store, a, INSTRUCTIONS)
+
+
+def run_jev(Q, store, a, instructions):
     done = {json.loads(x)["id"] for x in open(store, encoding="utf-8")} if store.exists() else set()
-    Q = questions(rows)
     todo = [q for q in Q if q["id"] not in done]
     print(f"{len(Q)} questions, {len(todo)} to ask")
     if a.dry_run or not todo:
@@ -101,7 +104,7 @@ def judge(a):
     api = next(x.split("=", 1)[1].strip().strip("\"'") for x in open(ROOT / "shoresh" / ".env") if x.startswith("TYPESAFE_API_KEY="))
 
     def ask(q):
-        body = json.dumps({"model": "jev-latest", "state": q["state"], "questions": {"v": {"type": "choice", "criteria": LETTERS, "instructions": INSTRUCTIONS}}}).encode()
+        body = json.dumps({"model": "jev-latest", "state": q["state"], "questions": {"v": {"type": "choice", "criteria": LETTERS, "instructions": instructions}}}).encode()
         for i in range(5):
             try:
                 req = urllib.request.Request("https://api.typesafe.ai/v1/systemone", data=body, method="POST",
@@ -128,7 +131,7 @@ def judge(a):
 
 def opus(a):
     from macula import build_lxx_bridge_tiers as T
-    task, w = a.task.read_text(encoding="utf-8").rstrip("\n"), Words("word")
+    w = Words("word")
     closed = {(r["book"], r["chapter"]) for r in table(a.closed)}
     verse, at = collections.defaultdict(list), collections.defaultdict(list)
     for r in csv.DictReader(open(T._src(T.HBO_URL, "MACULA_HBO_TSV"), encoding="utf-8"), delimiter="\t"):
@@ -149,10 +152,17 @@ def opus(a):
         Q.append({"a": x, "b": b, "ref": v, "check": check, "text": f"Word A: {w.lemma[x]} ({w.pos[x]})\nVerse: {mark(*here[0])}\nWord B: {w.lemma[b]}\n"
                   f"B in a verse: {mark(*zb) if zb and zb[1] != here[0][1] else '-'}"})
     for r in rows:
+        if not r["verse"]:
+            r["verse"] = "{} {}:{}".format(*random.Random("20261217|" + r["word_a"]).choice(at[r["word_a"]])[1])
         add(r["word_a"], r["hint_b"], r["verse"], False)
-    for r in rng.sample(rows, 60):
+    for r in rng.sample(rows, a.controls):
         add(r["word_a"], rng.choice([b for b in hints if w.pos[b] == w.pos[r["word_a"]] and b != r["word_a"] and (r["word_a"], b) not in pairs]), r["verse"], True)
     rng.shuffle(Q)
+    run_opus(Q, a, w.pos)
+
+
+def run_opus(Q, a, pos):
+    task = a.task.read_text(encoding="utf-8").rstrip("\n")
     done = {(x["a"], x["b"]) for x in map(json.loads, open(a.store, encoding="utf-8"))} if a.store.exists() else set()
     todo = [q for q in Q if (q["a"], q["b"]) not in done][:a.limit]
     print(f"{len(Q)} questions, {len(todo)} to ask")
@@ -169,29 +179,58 @@ def opus(a):
                                input=prompt, capture_output=True, text=True, cwd=d, env=env, timeout=1800)
         o = json.loads(p.stdout)
         if o.get("is_error"):
-            raise SystemExit(f"stopped: {str(o.get('result'))[:200]}")
+            raise RuntimeError(str(o.get("result"))[:300])
         return b, o["result"], sorted(o.get("modelUsage", {}))
     models = collections.Counter()
-    with ThreadPoolExecutor(3) as ex, open(a.store, "a", encoding="utf-8") as f:
-        for b, text, used in ex.map(one, [todo[i:i + 10] for i in range(0, len(todo), 10)]):
-            models.update(used)
-            for ln in text.splitlines():
-                x = re.match(r"\s*(?:Item )?(\d+)\t([^\t]*)\t([^\t]*)\t\s*([SGNRODU])\s*$", ln)
-                if x and 1 <= int(x[1]) <= len(b):
-                    q = b[int(x[1]) - 1]
-                    f.write(json.dumps({"a": q["a"], "b": q["b"], "ref": q["ref"], "check": q["check"], "letter": x[4], "date": str(datetime.date.today()), "question":
-                                        hashlib.sha256((task + "\n" + q["text"]).encode()).hexdigest()[:16], "note_a": x[2], "note_b": x[3]}, ensure_ascii=False) + "\n")
+    jobs, t0 = [todo[i:i + 10] for i in range(0, len(todo), 10)], time.time()
+
+    def keep(f, b, text):
+        for ln in text.splitlines():
+            x = re.match(r"\s*(?:Item )?(\d+)\t([^\t]*)\t([^\t]*)\t\s*([SGNRODU])\s*$", ln)
+            if x and 1 <= int(x[1]) <= len(b):
+                q = b[int(x[1]) - 1]
+                f.write(json.dumps({"a": q["a"], "b": q["b"], "ref": q["ref"], "check": q["check"], "letter": x[4], "date": str(datetime.date.today()), "question":
+                                    hashlib.sha256((task + "\n" + q["text"]).encode()).hexdigest()[:16], "note_a": x[2], "note_b": x[3]}, ensure_ascii=False) + "\n")
+    stopped = None
+    with ThreadPoolExecutor(a.workers) as ex, open(a.store, "a", encoding="utf-8") as f:
+        for i in range(0, len(jobs), 4 * a.workers):                      # small rounds: an error or a usage limit ends the run, what is answered stays
+            for fut in [ex.submit(one, b) for b in jobs[i:i + 4 * a.workers]]:
+                try:
+                    b, text, used = fut.result()
+                except Exception as e:  # noqa: BLE001
+                    stopped = str(e)[:300]
+                    continue
+                models.update(used)
+                keep(f, b, text)
             f.flush()
+            print(f"{min(i + 4 * a.workers, len(jobs))}/{len(jobs)} requests, {time.time() - t0:.0f} s", flush=True)
+            if stopped:
+                break
     S = [json.loads(x) for x in open(a.store, encoding="utf-8")]
     chk = [x for x in S if x["check"]]
+    if stopped:
+        print("STOPPED:", stopped)
     print("verdicts", len(S) - len(chk), "wrong hints accepted", sum(x["letter"] in USABLE for x in chk), "of", len(chk), "models", dict(models))
     with open(a.out, "w", encoding="utf-8") as f:
         f.write("word_a\thint_b\tverse\tverdict\tsame_class\tjudge\teffort\tdate\tquestion\tperson_verdict\tv1_gate\n")
         for x in sorted((x for x in S if not x["check"]), key=lambda x: (x["a"], x["b"])):
-            f.write("\t".join([x["a"], x["b"], x["ref"], x["letter"], str(int(w.pos[x["a"]] == w.pos[x["b"]])), OPUS, "medium", x["date"], x["question"], "", ""]) + "\n")
+            f.write("\t".join([x["a"], x["b"], x["ref"], x["letter"], str(int(pos[x["a"]] == pos[x["b"]])), OPUS, "medium", x["date"], x["question"], "", ""]) + "\n")
 
 
 def build(a):
+    write(a, CARD, (("batches 1-4", lambda r: r["batch"] != "5"), ("batch 5", lambda r: r["batch"] == "5")))
+
+
+def kappa(B):
+    """(share, kappa) of the two judges' agreement on usable or not"""
+    B = [r for r in B if r["agreed"]]
+    po, pj = (sum(r[c] in USABLE for r in B) / len(B) for c in ("opus_verdict", "jev_verdict"))
+    share, chance = sum(r["agreed"] != "disputed" for r in B) / len(B), po * pj + (1 - po) * (1 - pj)
+    return share, (share - chance) / (1 - chance)
+
+
+def write(a, card, groups, more=lambda R: {}):
+    """substitutes.tsv, the card and SHA256SUMS; groups = the columns of the table by Jev's probability; more = figures for the card of one language"""
     release_guard.check(a)
     A = [json.loads(x) for p in a.jev for x in open(p, encoding="utf-8")]
     J = {j["id"]: j for j in A if j["kind"] == "pair"}
@@ -210,30 +249,32 @@ def build(a):
     R = [dict(zip(HEAD, x)) for x in out]
     n, ag = len(R), collections.Counter(r["agreed"] for r in R)
     both = [r for r in R if r["agreed"]]
-    po, pj = (sum(r[c] in USABLE for r in both) / len(both) for c in ("opus_verdict", "jev_verdict"))
-    share = (ag["usable"] + ag["not_usable"]) / len(both)
-    chance = po * pj + (1 - po) * (1 - pj)
+    share, kap = kappa(both)
     lo = collections.Counter(r["opus_verdict"] for r in R)
     lj = collections.Counter(r["jev_verdict"] for r in R)
     bands = []
     for x, y in ((0, .1), (.1, .3), (.3, .5), (.5, .7), (.7, .9), (.9, 1.01)):
-        B = [r for r in both if x <= float(r["jev_p_usable"]) < y]
-        bands.append(f"| {x:.1f} to {min(y, 1):.1f} | {len(B):,} | {sum(r['opus_verdict'] in USABLE for r in B) / len(B):.2f} |")
+        cells = []
+        for _, f in groups:
+            B = [r for r in both if f(r) and x <= float(r["jev_p_usable"]) < y]
+            cells += [f"{len(B):,}", f"{sum(r['opus_verdict'] in USABLE for r in B) / len(B):.2f}" if B else "-"]
+        bands.append(f"| {x:.1f} to {min(y, 1):.1f} | " + " | ".join(cells) + " |")
     batches = []
     for b in sorted({r["batch"] for r in R}):
         B = [r for r in R if r["batch"] == b]
         c = collections.Counter(r["agreed"] for r in B)
         batches.append(f"| {b} | {len(B):,} | {sum(r['opus_verdict'] in USABLE for r in B) / len(B):.0%} | {sum(r['jev_verdict'] in USABLE for r in B) / len(B):.0%} | {c['usable']:,} | "
-                       f"{c['disputed']:,} | {c['not_usable']:,} | {(c['usable'] + c['not_usable']) / (len(B) - c['']):.0%} |")
+                       f"{c['disputed']:,} | {c['not_usable']:,} | {kappa(B)[0]:.0%} | {kappa(B)[1]:.2f} | "
+                       f"{len({r['word_a'] for r in B if r['agreed'] == 'usable'}):,} of {len({r['word_a'] for r in B}):,} |")
     places = collections.defaultdict(set)
     for r in R:
         places[r["word_a"]].add(r["verse"])
     f = {"batches": "\n".join(batches), "more": sum(len(x) > 1 for x in places.values()), "n": f"{n:,}", "wa": f"{len({r['word_a'] for r in R}):,}", "wb": f"{len({r['word_b'] for r in R}):,}", "us": f"{ag['usable']:,}", "nu": f"{ag['not_usable']:,}",
          "di": f"{ag['disputed']:,}", "un": ag[""], "wu": f"{len({r['word_a'] for r in R if r['agreed'] == 'usable'}):,}", "sh": f"{share:.0%}",
-         "ka": f"{(share - chance) / (1 - chance):.2f}", "ctl": len(K), "acc": sum(j["choice"] in USABLE for j in K), "sc": f"{sum(r['same_class'] == '0' for r in R):,}",
+         "ka": f"{kap:.2f}", "ctl": len(K), "acc": sum(j["choice"] in USABLE for j in K), "sc": f"{sum(r['same_class'] == '0' for r in R):,}",
          "jm": ", ".join(sorted({r["jev_model"] for r in R})), "bands": "\n".join(bands), "per": sum(bool(r["person_verdict"]) for r in R),
          "letters": "\n".join(f"| `{x}` | {t} | {lo[x]:,} | {lj[x]:,} |" for x, t in [*LETTERS.items(), ("U", "cannot be decided (Jev was not given this choice)")])}
-    card = CARD
+    f.update(more(R))
     for k, v in f.items():
         card = card.replace("{" + k + "}", str(v))
     (a.out / "README.md").write_text(card, encoding="utf-8")
@@ -250,7 +291,7 @@ tags: [biblical-hebrew, lexicography, lexical-substitution, model-generated]
 configs:
 - {config_name: default, data_files: substitutes.tsv, sep: "\\t"}
 ---
-# Hebrew substitutes in a verse: verdicts of two models, v0.2
+# Hebrew substitutes in a verse: verdicts of two models, v0.3
 
 **Can Hebrew word b stand in the place of word a in this verse, with the meaning kept?** {n} pairs, each judged in one verse of the Tanakh by two language
 models. Ids, verse references, letters and numbers only: no Hebrew words, no glosses.
@@ -283,7 +324,7 @@ This set is about one verse, and it has a **direction**: "snake" can stand for "
 | `person_verdict` | empty: for a person's letter |
 | `same_class` | 1 = both are of one word class; 0 ({sc} rows) = a hint to the meaning, not a replacement in the sentence |
 | `opus_model`, `opus_effort`, `opus_question`, `jev_model`, `date` | who judged; `opus_question` = the first 16 digits of a sha256 over the question as asked |
-| `batch` | 1 = the rows of v0.1, 2 = new in v0.2 |
+| `batch` | 1 = the rows of v0.1, 2 = those added in v0.2, 3 to 5 = new in v0.3 |
 
 | letter | if b stood there | Opus | Jev |
 |---|---|---|---|
@@ -294,26 +335,30 @@ This set is about one verse, and it has a **direction**: "snake" can stand for "
 1. Pairs. Batch 1: `published_pairs.tsv` of semantic-neighbors, turned into exact words and looked at in both directions. Word a is a word for which our
    word links found no sure word in at least one of two present-day New Testaments (Swahili, Ganda), which does not prove that it has none; word b is known in
    at least one of them. Batch 2: the words a that got no usable hint from Opus in batch 1, with every other Hebrew word that semantic-neighbors v0.3 pairs with
-   them (`llm` = `yes`), known in those New Testaments or not. So the words are a choice made for one use, not a sample of the Tanakh. {wa} words a, {wb} words b;
-   no names; no Aramaic.
-2. One verse for each word a, drawn at random from its places ({more} words have more than one, by different pairs). A word with several senses is judged in the sense of that verse only.
+   them (`llm` = `yes`), known in those New Testaments or not. Batches 3 to 5: word a is missing (in the sense above) and word b known in the same New Testament. Batch 3: pairs with
+   `llm` = `yes`, word a had no agreed hint in v0.2. Batch 4: the same, for words that had one. **Batch 5: every other pair that semantic-neighbors looked at, where the
+   model had said no or was never asked**, word a had no agreed hint in v0.2. So the words are a choice made for one use, not a sample of the Tanakh.
+   {wa} words a, {wb} words b; no names; no Aramaic.
+2. One verse for each word a, drawn at random from its places, a few chapters left out ({more} words have more than one, by different pairs). A word with several senses is judged in the sense of that verse only.
 3. First judge: Claude Opus 5.5 (Anthropic), shown the verse with a marked, b in its dictionary form and a verse with b.
 4. Second judge: Jev ({jm}, TypeSafe), the same question and letters, without seeing the first verdict.
 
 ## How good is it
 
-- The two models agree on usable or not in {sh} of the rows (kappa {ka}): only fair agreement, and lower in batch 2.
-- Random wrong pairs: Jev accepted {acc} of {ctl}; Opus 1 of 150 in an earlier round of batch 1, and 1 of 60 in batch 2.
-- By batch. The words of batch 2 are the harder ones, as their first hints had all failed:
+- By batch (`agree` = both usable or both not; kappa = the same with chance taken out, 1 = full agreement):
 
-| batch | rows | Opus: usable | Jev: usable | both usable | disputed | neither | agree |
-|---|---|---|---|---|---|---|---|
+| batch | rows | Opus: usable | Jev: usable | both usable | disputed | neither | agree | kappa | words a with an agreed hint |
+|---|---|---|---|---|---|---|---|---|---|
 {batches}
 
+- Agreement is only fair to moderate. In batch 5 it looks high because most pairs there are plainly wrong.
+- **Batch 5 is the weakest.** Good pairs are rare in it, so a mistake both models make weighs more among its `usable` rows. Leave it out where a wrong hint is costly.
+- Batch 2 holds harder words: their first hints had all failed.
+- Random wrong pairs: Jev accepted {acc} of {ctl}. Opus accepted 1 of 150 in an earlier round of batch 1, 1 of 60, 0 of 60 and 2 of 60 in batches 2 to 4, 5 of 300 in batch 5.
 - Where Jev is sure, Opus mostly agrees:
 
-| `jev_p_usable` | rows | Opus says usable |
-|---|---|---|
+| `jev_p_usable` | rows, batches 1-4 | Opus says usable | rows, batch 5 | Opus says usable |
+|---|---|---|---|---|
 {bands}
 
 Agreement is not correctness: how often the agreed rows are right is not known until a person has read a sample.
@@ -321,7 +366,7 @@ Agreement is not correctness: how often the agreed rows are right is not known u
 ## Sources and licence
 
 CC0. MACULA Hebrew (Clear Bible, CC BY 4.0) for text, word ids and classes; semantic-neighbors (CC0) for the pairs. The pairs of batch 1 were chosen and judged
-in make-tanakh-research; batch 2, the second judge and this set were made in bcv-commons. Code: `datasets/macula/build_substitutes_model.py`.
+in make-tanakh-research; the other batches, the second judge and this set were made in bcv-commons. Code: `datasets/macula/build_substitutes_model.py`.
 """
 
 
@@ -334,6 +379,8 @@ def main():
     for x in ("pairs", "task", "closed", "store"):
         ap.add_argument("--" + x, type=Path)
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--controls", type=int, default=60)
+    ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--max-usd", type=float, default=1.0)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
