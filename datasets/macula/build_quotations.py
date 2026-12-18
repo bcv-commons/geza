@@ -26,6 +26,7 @@ import csv
 import hashlib
 import json
 import math
+import re
 import sqlite3
 from pathlib import Path
 
@@ -34,6 +35,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from macula import build_lxx_bridge_tiers as T
+from macula import release_guard
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
@@ -493,6 +495,138 @@ def tanakh_rows(tan, report):
 # ---------------------------------------------------------------- main
 
 
+CARD = """---
+license: cc0-1.0
+pretty_name: "Scripture quotations: Tanakh in the New Testament and inside the Tanakh"
+language: [hbo, grc]
+tags: [biblical-hebrew, koine-greek, intertextuality, quotations, septuagint]
+configs:
+- {{config_name: nt, data_files: nt.tsv, sep: "\\t"}}
+- {{config_name: tanakh, data_files: tanakh.tsv, sep: "\\t"}}
+---
+# Scripture quotations, v0.1
+
+Where the New Testament quotes the Tanakh, clause by clause and word span by word span, and where the Tanakh repeats itself
+(Samuel-Kings and Chronicles, psalms, laws, formulas). Ids, references, codes and numbers only: no Hebrew or Greek words, no
+glosses. Free of share-alike sources; the share-alike evidence (the UBS Parallel Passage Database, the Septuagint text,
+clause similarity, the commentators) is in the companion dataset
+[scripture-quotations-sa](https://huggingface.co/datasets/bcv-commons/scripture-quotations-sa), on the same keys.
+
+## Where to start
+
+`nt.tsv`, `grade` = `quotation`: {q_rows} rows, {q_pairs} pairs of verses. Of these pairs {q_ubs} stand in a UBS group of
+quotations; of 20 pairs outside UBS read on 2026-12-18 (against the lemmas) 18 are real quotations or strong verbal allusions and 2
+are lists of tribes. `possible` adds {p_rows} rows: about a third quotations, a third allusions, a third chance where UBS has
+none. `loose` ({l_rows} rows) is for search, not for drafting.
+
+| grade | rows | pairs of verses | UBS quotation groups found (of 249) |
+|---|---|---|---|
+| `quotation` | {q_rows} | {q_pairs} | {q_groups} |
+| `quotation` + `possible` | {qp_rows} | {qp_pairs} | {qp_groups} |
+| all | {nt_rows} | {nt_pairs} | {all_groups} |
+
+Short quotations with few content words (Hosea 11:1 in Matthew 2:15, Leviticus 19:18 in Matthew 22:39) are mostly missed.
+
+`tanakh.tsv`: {t_rows} rows, {t_pairs} pairs of verses; {t_groups} of the 1,184 UBS groups of Tanakh parallels are found. Of 30
+pairs outside UBS with `score` 40 or more, 30 were real repeated wording; of 25 pairs across books with `score` 18 to 25, nearly
+all were shared formulas.
+
+## nt.tsv: one row per Tanakh clause and NT verse
+
+| column | what |
+|---|---|
+| `tanakh_clause` | the clause (tanakh-clause-scheme id, `cl:hbo:ISA.7.14.21`) |
+| `tanakh_verse`, `tanakh_first`, `tanakh_last` | the verse (Masoretic numbers) and the first and last quoted word (MACULA Hebrew ids) |
+| `nt_verse`, `nt_first`, `nt_last` | the NT verse and the first and last Greek word of the span (MACULA Greek ids, Nestle 1904) |
+| `scg_parts`, `mod_parts` | the parts of Salkinson-Ginsburg and of Delitzsch inside the span (hebrew-nt-analysis part ids) |
+| `grade` | `quotation`, `possible`, `loose` (below) |
+| `quoted_words`, `clause_words`, `cover` | content words of the clause matched, in the clause, and the share |
+| `nt_span_words` | content words in the NT span |
+| `septuagint_score`, `scg_score`, `mod_score` | each route's alignment score for the pair of verses |
+| `septuagint_words`, `scg_words`, `mod_words` | the clause's words each route matched |
+| `flag_both` ... `flag_not_quoted` | counts per word, below |
+| `meaning_words`, `meaning_tanakh`, `meaning_nt` | words to check for a difference in meaning, and their ids on both sides |
+| `lxx_differs` | `none`, `wording`, `check_meaning` |
+| `formula` | 1 = the verse, before the span, or the verse before introduces scripture (a closed list of Greek lemmas) |
+| `rank`, `best`, `shadowed_by` | the Tanakh verse's rank for this NT verse; 1 = best on these NT words (or within 90% of the best, so parallel Tanakh verses both count); the better verse |
+| `pair_score` | Septuagint score + the better Hebrew NT score |
+
+## How
+
+Two routes, each a local alignment (Smith-Waterman) of the content words (nouns, verbs, adjectives, adverbs) in their order:
+the **Septuagint route** matches the NT's Greek words with the Septuagint's Greek word that MACULA Hebrew gives at each Hebrew
+word; the **Hebrew route** matches the Hebrew lexemes of each Hebrew NT (Salkinson-Ginsburg, Delitzsch) with the Tanakh's.
+Words weigh by rarity (idf). Grades are per pair of verses and were set on the UBS groups: `quotation` = `pair_score` 40 or more,
+three quoted words or more, both routes 8 or more, `best` = 1; `possible` the same from 30.
+
+**Does the NT follow a Septuagint that says something else?** Per quoted Hebrew word: `both` the NT has the Septuagint's word
+and it is a usual rendering of the Hebrew lexeme (5% or more of its renderings in the Tanakh, this place left out); `septuagint`
+the Septuagint's word, an unusual rendering; `hebrew` another word, a usual rendering; `own` another word, unusual; `replaced`
+one NT word in the slot of one Hebrew word, between matched words; `not_quoted` a Hebrew word the NT leaves out; `no_hebrew` an
+NT word in the span with no Hebrew word. An unusual or replaced word is cleared when the Hebrew NTs render the Greek word with
+the Hebrew lexeme or a near word (semantic-neighbors) in 10% of its uses outside quotations, or when the Greek word is near a
+usual Septuagint rendering (greek-semantic-neighbors); divine names count as one group; names are left out. What is left is
+`check_meaning`. Read on 2026-12-18 (two samples of 40 words): about half differ in meaning. Found: Psalm 8:3, 16:9, 40:7,
+Isaiah 11:10, 28:16, 61:1, Jeremiah 31:32, Proverbs 3:34, 11:31, Habakkuk 1:5, Amos 9:12. Not found: Isaiah 7:14 and Psalm 16:10
+(the Septuagint's word is a usual rendering there). Not visible at all: a passage only the Septuagint has (Deuteronomy 32:43)
+and numbers (Genesis 46:27); the companion's Septuagint column sees whole verses.
+
+## tanakh.tsv: one row per pair of Tanakh clauses
+
+`clause_a`, `verse_a`, `first_a`, `last_a`, and the same for `b` (`a` is the earlier in the book order); `grade` by coverage
+(`verbatim` three words or more and 75% of both clauses, `close` two and 50%, `loose`); `quoted_words`, `words_a`, `words_b`,
+`cover`; `score` (alignment of the two verses, Hebrew lexemes); `same_book`; `later` (`b` or `a` = the Chronicles side of a
+Samuel-Kings pair). Pairs inside one chapter within three verses are left out.
+
+## Model verdicts inside
+
+The near words that clear a flag include verdicts of a language model (the `llm` column of semantic-neighbors and
+greek-semantic-neighbors). They touch `check_meaning` only; the rows and grades use no model.
+
+## Sources and licence
+
+CC0 1.0. Built from MACULA Hebrew and MACULA Greek (Clear Bible, CC BY 4.0), hebrew-nt-analysis v0.22 and hebrew-nt-bridge v0.4
+(bcv-commons; Salkinson-Ginsburg and Delitzsch are in the public domain), tanakh-analysis v0.4 (clause ids), semantic-neighbors
+v0.3 and greek-semantic-neighbors v0.1 (CC0). Measured against the UBS Parallel Passage Database (CC BY-SA 4.0), which is not
+copied here. Code: bcv-commons, `datasets/macula/build_quotations.py`. No person has checked the rows.
+"""
+
+def card(out: Path, nt: list, tt: list, report: dict) -> None:
+    """README.md with the figures, measured against the UBS groups if UBS_XML points at ParallelPassages.xml (read only for
+    the counts), and SHA256SUMS"""
+    import os
+    import xml.etree.ElementTree as ET
+    ubs_q, ubs_t = [], []
+    if os.environ.get("UBS_XML"):
+        for p in ET.parse(os.environ["UBS_XML"]).getroot().findall("Passage"):
+            vs = []
+            for x in p.findall("Verse"):
+                m = re.match(r"(\S+) (\d+):(\d+)(?:-(\d+))?$", x.text.strip())
+                if m:
+                    vs += ["%s %d:%d" % (m[1], int(m[2]), v) for v in range(int(m[3]), int(m[4] or m[3]) + 1)]
+            t = [v for v in vs if v[:3] in ORDER[:39]]
+            n = [v for v in vs if v[:3] not in ORDER[:39]]
+            (ubs_q if t and n else ubs_t if t else []).append((t, n))
+    def pairs(ok):
+        return {(r["nt_verse"], r["tanakh_verse"]) for r in nt if r["grade"] in ok}
+    def found(mine):
+        return sum(1 for t, n in ubs_q if any((a, b) in mine for a in n for b in t)) if ubs_q else "-"
+    q, qp, al = pairs({"quotation"}), pairs({"quotation", "possible"}), pairs({"quotation", "possible", "loose"})
+    ubs_pairs = {(a, b) for t, n in ubs_q for a in n for b in t}
+    tp = {frozenset((r["verse_a"], r["verse_b"])) for r in tt}
+    f = {"q_rows": sum(r["grade"] == "quotation" for r in nt), "p_rows": sum(r["grade"] == "possible" for r in nt),
+         "l_rows": sum(r["grade"] == "loose" for r in nt), "nt_rows": len(nt), "q_pairs": len(q), "qp_pairs": len(qp),
+         "nt_pairs": len(al), "q_ubs": len(q & ubs_pairs) if ubs_q else "-", "q_groups": found(q), "qp_groups": found(qp),
+         "all_groups": found(al), "t_rows": len(tt), "t_pairs": len(tp),
+         "t_groups": sum(1 for t, _ in ubs_t if any(frozenset((a, b)) in tp for a in t for b in t if a != b)) if ubs_t else "-"}
+    f["qp_rows"] = f["q_rows"] + f["p_rows"]
+    (out / "README.md").write_text(CARD.format(**f), encoding="utf-8")
+    report["card"] = f
+    (out / "build.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    names = ["README.md", "build.json", "nt.parquet", "nt.tsv", "tanakh.parquet", "tanakh.tsv"]
+    (out / "SHA256SUMS").write_text("".join(f"{hashlib.sha256((out / x).read_bytes()).hexdigest()}  {x}\n" for x in names))
+
+
 def write(rows: list[dict], out: Path, name: str) -> None:
     if not rows:
         return
@@ -513,6 +647,7 @@ def main() -> None:
         k, v = kv.split("=")
         assert k in ("MAX_DF", "TOP", "MIN_CAND", "GAP", "MIN_SW", "MIN_TT_SW", "USUAL", "HNT_NEAR", "QUOTATION", "POSSIBLE", "MIN_ROUTE", "TIE"), k
         globals()[k] = type(globals()[k])(v)
+    release_guard.check(args)
     args.out.mkdir(parents=True, exist_ok=False)
     report = {"inputs": {"tanakh_words": sha(TANAKH), "neighbours": sha(NEIGHBOURS), "greek_neighbours": sha(GREEK_NEIGHBOURS),
                          **{f"{e}_words": sha(HNT / d / "words.parquet") for e, d in EDITIONS.items()},
@@ -536,6 +671,8 @@ def main() -> None:
         report["tanakh_rows"] = len(tt)
         report["tanakh_grades"] = collections.Counter(r["grade"] for r in tt)
     (args.out / "build.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    if not args.skip_tanakh:
+        card(args.out, nt, tt, report)
     print(json.dumps({k: v for k, v in report.items() if k != "inputs"}, indent=1))
 
 
