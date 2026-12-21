@@ -18,7 +18,7 @@ Conventions across the set:
 
 | Dataset | Latest | Licence | What it is |
 |---|---|---|---|
-| [hebrew-clause-layout](https://huggingface.co/datasets/bcv-commons/hebrew-clause-layout) | v0.37.2 | CC BY-SA 4.0 | The Hebrew Bible (with its Aramaic) one clause segment per line, with indentation, clause dependency across verses, quotations and speakers, and MACULA clause columns |
+| [hebrew-clause-layout](https://huggingface.co/datasets/bcv-commons/hebrew-clause-layout) | v0.38 | CC BY-SA 4.0 | The Hebrew Bible (with its Aramaic) one clause segment per line, with indentation, clause dependency across verses, quotations and speakers, and MACULA clause columns |
 | [greek-nt-clause-layout](https://huggingface.co/datasets/bcv-commons/greek-nt-clause-layout) | v0.7.1 | CC BY 4.0 | The same for the Greek New Testament (Nestle 1904) |
 | [hebrew-clause-lines](https://huggingface.co/datasets/bcv-commons/hebrew-clause-lines) | v0.2 | CC BY-SA 4.0 | The Hebrew layout cut at poetic lines (Miqra according to the Masorah, else the ULT's lines), with share-alike facts per line |
 | [greek-nt-clause-lines](https://huggingface.co/datasets/bcv-commons/greek-nt-clause-lines) | v0.2 | CC BY-SA 4.0 | The same for the Greek New Testament |
@@ -42,6 +42,7 @@ All keyed by the clause keys of the two layouts; all built by rule from MACULA a
 | [reference-status](https://huggingface.co/datasets/bcv-commons/reference-status) | v0.2 | CC BY-SA 4.0 | For every noun-phrase head: its referent and its status in the episode (new, given, restaged, known), the basis of "a" / "the" / "this" / a pronoun |
 | [noun-relations](https://huggingface.co/datasets/bcv-commons/noun-relations) | v0.1 | CC BY-SA 4.0 | The relation of each noun joined to a noun (construct, suffix, genitive): kin, part, member, ruler, material, origin, possessor … with the dependent's animacy |
 | [inclusive-we](https://huggingface.co/datasets/bcv-commons/inclusive-we) | v0.1 | CC BY-SA 4.0 | Whether each "we" includes the person spoken to |
+| [referent-counts](https://huggingface.co/datasets/bcv-commons/referent-counts) | v0.1 | CC BY-SA 4.0 | How many each referent is in the Greek NT (1, 2, 3, a number, few, many), with why |
 | [entity-mentions](https://huggingface.co/datasets/bcv-commons/entity-mentions) | v0.1 | CC BY-SA 4.0 | Which person, place, group, deity, object, plant or animal each Tanakh and Greek NT word refers to (names, pronouns, implied subjects), from ACAI and MACULA's reference chain side by side; 5,243 entities with kinship |
 | [addressees](https://huggingface.co/datasets/bcv-commons/addressees) | v0.1 | CC BY-SA 4.0 | Who each quotation is spoken to where the text shows it, how that was found, and the speaker-to-hearer relation |
 

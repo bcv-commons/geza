@@ -205,7 +205,7 @@ value, on every segment of the clause, the same values as in
 
 The main verb is the clause's first finite verb, else its participle or infinitive (clause-columns' definition).
 
-**Added in v0.37.3** (MACULA only, CC BY 4.0; segments, hierarchy, text and the earlier columns unchanged):
+**Added in v0.38** (MACULA only, CC BY 4.0; segments and text unchanged):
 
 | Field | Meaning |
 |---|---|
@@ -243,6 +243,20 @@ The chapter files carry no version header. `_clauses_source.json` is the version
 - A **levels-only release** keeps `segmentation` and every book's `sha256`. Anything keyed on the segments (sidecars, alignments
   to clause segments) stays valid.
 - A **columns release** (`v<rules>.<n>`, such as v0.37.1) keeps the segments, the hierarchy and the text, and only adds fields.
+
+**v0.38** (2026-12-21) is a levels-only release, on the Hebrew Bible Speaker Layer v0.18 (v0.37 to v0.37.2 read v0.13). The
+segmentation and every book's hash are those of v0.37; no relation or `discourse_parent` changes. What moves:
+- **Kohelet** is one speech from 1:2 to 12:8 (one quotation in speaker layer v0.18), so its 960
+  lines stand one level in (`text_depth`; `text_depth_law` with them).
+- **The Song of Songs** has its voices (the man, the woman, the chorus, her brothers) as quotations: 419 lines move.
+- The speaker columns (`quotation` to `frame_speaker`) are those of speaker layer v0.18: a quotation holds the quotations nested in
+  it (v0.17), the Song's and Kohelet's quotations are new (42 new, 22 gone, all in those two books), `speaker_id` is filled where
+  the layer now gives one. Quotation ids outside those two books are those of v0.37.2. The layer's fixes since v0.13 also change
+  `speaker_id` / `speaker_name` on a few hundred lines elsewhere (Deuteronomy, Leviticus, Numbers, Jeremiah, 2 Samuel, 2 Kings, ...)
+  and `speaker_ref` on 83 lines of Hosea.
+- `voice` follows clause-columns v1.7 (v1.6's fix: active on the niphal clauses whose subject the verb frames settle as the one
+  acting): 905 lines.
+- The columns `speaker_number` to `speaker_name_gender` are new (below, *Added in v0.38*).
 
 `build.json` records the sources: the MACULA Hebrew commit, the UHB tag, the TVTMS revision and the hashes of the versification
 files.
@@ -326,7 +340,7 @@ licensed CC BY 4.0, like MACULA; CC BY-SA 4.0 applies to the UHB text and the te
 Field by field, in `clauses/` and `data/`:
 - CC BY 4.0: the segmentation above; MACULA's own clause fields `parent_key`, `depth`, `kind`, `rule`, `language`; the row ids
   `clause`, `parent`, `sentence`; the references `book`, `chapter`, `verse`, `verse_ref_en`; the columns added in v0.37.1
-  (`quotation` to `shape`), in v0.37.2 (`neg` to `stem`) and in v0.37.3 (`speaker_number` to `speaker_name_gender`).
+  (`quotation` to `shape`), in v0.37.2 (`neg` to `stem`) and in v0.38 (`speaker_number` to `speaker_name_gender`).
 - CC BY-SA 4.0: the UHB text (`text`, `ketiv_qere`) and the text-level hierarchy (`discourse_parent`, `relation`,
   `discourse_attach`, `discourse_rule`, `text_depth`, `text_depth_law`, `tree_depth`).
 - `layout/` holds the UHB text and the hierarchy's indentation: CC BY-SA 4.0.

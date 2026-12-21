@@ -44,7 +44,7 @@
 # - A profile may not change [sources], [versification] or version, and may only set keys this file has (new book groups excepted).
 #   Every shipped profile is loaded and checked by the tests.
 
-version = "0.37"
+version = "0.38"
 
 [profile]
 name = "default"
@@ -88,9 +88,9 @@ in, and the quotation it stands inside. The published release is read, never a b
 built on the clause layout's segments, v0.35; the segmentation is unchanged). Downloaded once and cached in
 macula/data/speaker-layer-release/<tag>/."""
 repository = "https://huggingface.co/datasets/bcv-commons/hebrew-speaker-layer"
-tag = "v0.13"
+tag = "v0.18"
 url = "https://huggingface.co/datasets/bcv-commons/hebrew-speaker-layer/resolve/{tag}/hebrew-speaker-layer-{tag}.tar.gz"
-archive_sha256 = "e19f4374cfac80d5713a26b3f3b96f897930434ecdaaf49ce314ab52f5c8b2c1"
+archive_sha256 = "0fb26c06bdfd21456cdb5d09c770e431df75a4e58ce4731f695410bc1b688aab"
 licence = "CC BY 4.0"
 
 [sources.versification]

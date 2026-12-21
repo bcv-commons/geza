@@ -51,6 +51,10 @@ def value(n: int) -> str:
     return str(n)
 
 
+def bare(x):
+    return x.split(":", 1)[1] if x else None
+
+
 class Greek:
     def __init__(self):
         sp = sqlite3.connect(HERE / "macula-spine.db")
@@ -108,20 +112,9 @@ def direct(g: Greek, head: str, words: list[str]) -> tuple[str, str] | None:
     return None
 
 
-def main() -> None:
-    import pyarrow as pa
-    import pyarrow.parquet as pq
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--delivery", type=Path, required=True, help="the 2026-12-15 delivery's part1 folder")
-    ap.add_argument("--inclusive-we", type=Path, required=True, help="inclusive-we v0.2 data/words.parquet (without.parquet beside it)")
-    ap.add_argument("--out", type=Path, required=True)
-    a = ap.parse_args()
-    if a.out.exists():
-        raise SystemExit(f"{a.out} exists")
-    g = Greek()
-    cons = pq.read_table(a.delivery / "grc" / "constituents.parquet").to_pylist()
-    clauses = pq.read_table(a.delivery / "grc" / "clauses.parquet").to_pylist()
-    bare = lambda x: x.split(":", 1)[1] if x else None
+def counts(g: Greek, cons: list[dict], clauses: list[dict]) -> tuple[list[dict], list[dict]]:
+    """cons, clauses: the feature pack's Greek tables (source_feature_pack.greek_route: `n1904:` ids, `cl:grc:` clause keys) -> one count
+    row per constituent and one per clause"""
     of_word = {}                                                    # word -> constituent index (heads first, then spans)
     for i, r in enumerate(cons):
         if r["role"] != "v":
@@ -196,6 +189,23 @@ def main() -> None:
             row["object_count"], row["object_count_basis"], row["object_count_from"] = out[o]["count"], out[o]["count_basis"], out[o]["count_from"]
         crow.append(row)
 
+    return out, crow
+
+
+def main() -> None:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--delivery", type=Path, required=True, help="the 2026-12-15 delivery's part1 folder")
+    ap.add_argument("--inclusive-we", type=Path, required=True, help="inclusive-we v0.2 data/words.parquet (without.parquet beside it)")
+    ap.add_argument("--out", type=Path, required=True)
+    a = ap.parse_args()
+    if a.out.exists():
+        raise SystemExit(f"{a.out} exists")
+    cons = pq.read_table(a.delivery / "grc" / "constituents.parquet").to_pylist()
+    clauses = pq.read_table(a.delivery / "grc" / "clauses.parquet").to_pylist()
+    g = Greek()
+    out, crow = counts(g, cons, clauses)
     heads = {bare(r["head"]): r for r in cons if r["head"]}
     folder = a.inclusive_we.parent
     without = {r["key"]: r for r in pq.read_table(folder / "without.parquet").to_pylist() if r["without"] == WITHOUT}
