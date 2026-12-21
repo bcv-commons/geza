@@ -84,7 +84,7 @@ QUERIES = (                                              # fixed queries with th
     ("clauses of the Tanakh with the verb of Strong's number 1980 whose time is future", "text name=tanakh\n  clause ta_time=future\n    word strong=1980\n", 173),   # 174 until time-aspect v0.3
     ("Greek NT verbs whose subject phrase is an actor and holds a proper name of a person",
      "text name=greek_nt\n  v:word pos=verb\n  p:phrase ar_role=actor\n    word rs_definite=proper rs_animacy=person\nv -arg=s> p\n", 372),
-    ("words with a model-made concept inside a quotation spoken by c0001", "quotation lay_speaker_id=c0001\n  word m_concept\n", 44532),   # 26,194 in v0.3: more concepts (v0.6), and a quotation holds the quotations inside it
+    ("words with a model-made concept inside a quotation spoken by c0001", "quotation lay_speaker_id=c0001\n  word m_concept\n", 44561),   # 26,194 in v0.3: more concepts (v0.6), and a quotation holds the quotations inside it; 44532 until hebrew-greek-cf v0.7
     ("nouns that are the A1 of a form of ἀγαπάω (MACULA's frames)", "v:word lemma=ἀγαπάω\na:word pos=noun\nv -frame=A1> a\n", 50),
     ("Hebrew kinship pairs (noun-relations)", "a:word lang=hbo\nb:word\na -nr_relation=kin> b\n", 6560),
     ("future clauses whose parent clause is imperative", "c:clause cc_force=imperative\nd:clause ta_time=future\nd -parent> c\n", 22),   # 21 in v0.3

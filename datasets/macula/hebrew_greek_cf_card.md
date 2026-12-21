@@ -245,6 +245,20 @@ The whole is CC BY-SA 4.0. Each feature's metadata names its source and licence,
     quotation the layout does not have and are not in this dataset.
   - **passage-facts** v0.3.9 (the Song's and Kohelet's voices): 71,313 facts. **greek-nt-clause-layout** v0.12: the grammar
     columns of four lines read again.
+  The units whose count moved from v0.6:
+
+| Unit | v0.6 | v0.7 |
+|---|---|---|
+| `word` | 1,450,126 | 1,450,177 |
+| `quotation` | 11,197 | 11,309 |
+| `lexeme` | 23,294 | 23,321 |
+| `fact` | 71,317 | 71,313 |
+
+- v0.8 (2026-12-21): the Tanakh clause layout v0.38, on speaker layer v0.18 (v0.37.2 was on v0.13): Kohelet is one speech
+  (1:2-12:8) and the Song of Songs has its voices, so the 42 addressee rows of those two books that v0.7 could not place are in
+  (addressees 7,190 of 7,190). The layout's new columns `lay_speaker_number`, `lay_speaker_gender`, `lay_speaker_name_number`,
+  `lay_speaker_name_gender`; `voice` on 905 Hebrew lines follows clause-columns v1.7. Quotations 11,329 (11,309), `around`
+  edges 2,318 (2,304), `speaker` 9,859 (9,834), `addressee` 4,530 (4,521), persons 536 (535). Every other layer is that of v0.7.
   The units whose count moved:
 
 @MOVED@
