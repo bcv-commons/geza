@@ -9,8 +9,8 @@
  },
  "layers": {
   "hebrew-clause-layout": {
-   "tag": "v0.37.2",
-   "revision": "80949261",
+   "tag": "v0.38",
+   "revision": "110e3e4a",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/clauses-*.parquet"

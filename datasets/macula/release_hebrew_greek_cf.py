@@ -46,9 +46,9 @@ LAYER_PREFIX = {"hebrew-clause-layout": "lay", "greek-nt-clause-layout": "lay", 
                 "hebrew-nt-bridge": "heb_scg, heb_mod, quotes, hnb", "word-parts": "wp", "hebrew-phrase-types-model": "m_pt", "passage-facts": "pf"}
 
 
-BEFORE = ("v0.6",   # the release before: its layers' tags (its pins.json) and its units (its build.json)
-          {"hebrew-clause-layout": "v0.37.2", "greek-nt-clause-layout": "v0.11", "clause-columns": "v1.7", "clause-connectives": "v0.4", "clause-extras": "v0.3", "time-aspect": "v0.5", "argument-roles": "v0.6", "reference-status": "v0.5", "noun-relations": "v0.1", "word-senses": "v0.1", "inclusive-we": "v0.2", "addressees": "v0.8", "hebrew-word-concepts-model": "v0.6", "hebrew-nt-analysis": "v0.14", "hebrew-nt-bridge": "v0.3", "word-parts": "v1.1", "hebrew-phrase-types-model": "v0.1", "passage-facts": "v0.3.7"},
-          {"word": 1450126, "token": 530420, "phrase": 203501, "line": 200136, "clause": 187510, "quotation": 11197, "verse": 70364, "chapter": 2652, "book": 160, "text": 5, "lexeme": 23294, "concept": 8331, "person": 535, "fact": 71317, "sentence": 31224, "wordgroup": 442131})
+BEFORE = ("v0.7",   # the release before: its layers' tags (its pins.json) and its units (its build.json)
+          {"hebrew-clause-layout": "v0.37.2", "greek-nt-clause-layout": "v0.12", "clause-columns": "v1.7", "clause-connectives": "v0.4", "clause-extras": "v0.3", "time-aspect": "v0.5", "argument-roles": "v0.6", "reference-status": "v0.5", "noun-relations": "v0.2", "word-senses": "v0.1", "inclusive-we": "v0.2", "addressees": "v0.10", "hebrew-word-concepts-model": "v0.6", "hebrew-nt-analysis": "v0.22", "hebrew-nt-bridge": "v0.4", "word-parts": "v1.1", "hebrew-phrase-types-model": "v0.1", "passage-facts": "v0.3.9"},
+          {"word": 1450177, "token": 530420, "phrase": 203501, "line": 200136, "clause": 187510, "quotation": 11309, "verse": 70364, "chapter": 2652, "book": 160, "text": 5, "lexeme": 23321, "concept": 8331, "person": 535, "fact": 71313, "sentence": 31224, "wordgroup": 442131})
 
 
 def quotations(api) -> list[list]:
