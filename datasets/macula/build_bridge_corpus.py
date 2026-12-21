@@ -88,37 +88,37 @@ QUERIES = (                                              # fixed queries with th
     ("nouns that are the A1 of a form of ἀγαπάω (MACULA's frames)", "v:word lemma=ἀγαπάω\na:word pos=noun\nv -frame=A1> a\n", 50),
     ("Hebrew kinship pairs (noun-relations)", "a:word lang=hbo\nb:word\na -nr_relation=kin> b\n", 6560),
     ("future clauses whose parent clause is imperative", "c:clause cc_force=imperative\nd:clause ta_time=future\nd -parent> c\n", 22),   # 21 in v0.3
-    ("Greek NT words of λόγος that Salkinson renders by דָּבָר", "g:word lemma=λόγος\nh:word strong=1697\ng -heb_scg> h\n", 249),
-    ("the same in Delitzsch", "g:word lemma=λόγος\nh:word strong=1697\ng -heb_mod> h\n", 271),
-    ("Salkinson word parts in a stretch that follows a Tanakh verse", "text name=salkinson\n  word hnb_tanakh\n", 1343),
-    ("Salkinson verses that follow a verse of Isaiah", "v:verse\nt:verse book=ISA\nv -quotes> t\n", 190),
-    ("Hebrew NT words of the verb Strong 1980 inside a Salkinson clause of John", "text name=salkinson\n  book book=JHN\n    clause\n      word strong=1980\n", 114),
+    ("Greek NT words of λόγος that Salkinson renders by דָּבָר", "g:word lemma=λόγος\nh:word strong=1697\ng -heb_scg> h\n", 250),   # 249 until hebrew-greek-cf v0.6
+    ("the same in Delitzsch", "g:word lemma=λόγος\nh:word strong=1697\ng -heb_mod> h\n", 283),   # 271 until hebrew-greek-cf v0.6
+    ("Salkinson word parts in a stretch that follows a Tanakh verse", "text name=salkinson\n  word hnb_tanakh\n", 1378),   # 1343 until hebrew-greek-cf v0.6
+    ("Salkinson verses that follow a verse of Isaiah", "v:verse\nt:verse book=ISA\nv -quotes> t\n", 192),   # 190 until hebrew-greek-cf v0.6
+    ("Hebrew NT words of the verb Strong 1980 inside a Salkinson clause of John", "text name=salkinson\n  book book=JHN\n    clause\n      word strong=1980\n", 113),   # 114 until hebrew-greek-cf v0.6
     ("Tanakh words of הלך placed on a Septuagint word of πορεύομαι", "h:word strong=1980\ng:word lemma=πορεύομαι\nh -lxx> g\n", 781),   # 777 to v0.5: the Septuagint verse map of 2026-12-08
     ("the same, placed only by the Greek number", "h:word strong=1980\ng:word lemma=πορεύομαι\nh -lxx=number> g\n", 20),
     ("carried Septuagint lines of Ruth whose Hebrew line is imperative speech",
      "book sec=LXX.RUT\n  g:line\nh:line\nc:clause cc_force=imperative\n  h\ng -carried> h\n", 19),   # 18 before F0016 (v0.3)
     ("Theodotion's verses of Daniel 7", "book sec=LXX.DAN-TH\n  chapter chapter=7\n    verse\n", 28),
     ("Greek lexemes that MACULA's Septuagint numbers pair with הלך", "h:lexeme lex_key=hbo:1980\ng:lexeme\nh -tier_macula> g\n", 17),
-    ("Hebrew lexemes paired with a Greek lexeme by both Salkinson and Delitzsch", "h:lexeme\ng:lexeme\nh -tier_heb_scg> g\nh -tier_heb_mod> g\n", 2117),
-    ("lexemes found in the Tanakh and both Hebrew NTs", "lexeme lex_texts=delitzsch,salkinson,tanakh\n", 2173),
-    ("quotations whose speaker is a deity", "q:quotation\np:person ad_type=deity\nq -speaker> p\n", 1863),   # 1,846 in v0.5 (v0.6: the speech round of 2026-12-10); 1,509 in v0.3: addressees v0.5 and the Hebrew NTs' quotations
+    ("Hebrew lexemes paired with a Greek lexeme by both Salkinson and Delitzsch", "h:lexeme\ng:lexeme\nh -tier_heb_scg> g\nh -tier_heb_mod> g\n", 2099),   # 2117 until hebrew-greek-cf v0.6
+    ("lexemes found in the Tanakh and both Hebrew NTs", "lexeme lex_texts=delitzsch,salkinson,tanakh\n", 2345),   # 2173 until hebrew-greek-cf v0.6
+    ("quotations whose speaker is a deity", "q:quotation\np:person ad_type=deity\nq -speaker> p\n", 1903),   # 1,846 in v0.5 (v0.6: the speech round of 2026-12-10); 1,509 in v0.3: addressees v0.5 and the Hebrew NTs' quotations; 1863 until hebrew-greek-cf v0.6
     ("Septuagint words inside the unit of one Greek lexeme with an NT number", "lexeme lex_key=grc:πορεύομαι\n  word lkey\n", 990),
     ("Greek NT verbs with a syllabic augment (word-parts)", "word pos=verb wp_part_features~augment=syllabic\n", 4365),   # 4,408 with word-parts v0.1
     ("Hebrew phrases typed Instrument by the model whose preposition is בְּ", "phrase m_pt_label=Instrument\n  word strong=0871a\n", 2159),
-    ("imperative facts inside a quotation fact of the Tanakh", "q:fact pf_kind=quote\n  f:fact pf_kind=force pf_value=fc.imp\n    word lang=hbo\n", 15171),
-    ("semantic-domain facts tied to their quotation", "a:fact pf_kind=domain\nb:fact pf_kind=quote\na -pf_of> b\n", 6862),   # 6,815 to v0.5
+    ("imperative facts inside a quotation fact of the Tanakh", "q:fact pf_kind=quote\n  f:fact pf_kind=force pf_value=fc.imp\n    word lang=hbo\n", 15425),   # 15171 until hebrew-greek-cf v0.6
+    ("semantic-domain facts tied to their quotation", "a:fact pf_kind=domain\nb:fact pf_kind=quote\na -pf_of> b\n", 6860),   # 6,815 to v0.5; 6862 until hebrew-greek-cf v0.6
     ("Hebrew words joined by maqaf to the next", "word lang=hbo trailer=־\n", 42027),
     ("Greek NT prepositional groups inside a clause group that is the object", "c:wordgroup tr_cls=cl tr_role=o\n  wordgroup tr_cls=pp\n", 4342),
     ("Hebrew head groups that are noun phrases, under a prepositional phrase", "p:wordgroup tr_cls=pp\nn:wordgroup tr_cls=np tr_head=1\nn -tr_parent> p\n", 33094),
     ("Greek NT quotations with a quotation inside them (v0.4)", "text name=greek_nt\n  a:quotation\n    b:quotation\nb -around> a\n", 349),   # 342 to v0.5
     ("Tanakh quotations of the third level inside one of the second inside one of the first", "text name=tanakh\n  a:quotation lay_quote_level=1\n  b:quotation lay_quote_level=2\n  c:quotation lay_quote_level=3\nc -around> b\nb -around> a\n", 171),
     ("quotations opened by the formula Τάδε λέγει, inside another", "a:quotation lay_quotation_basis=formula\nb:quotation\na -around> b\n", 7),
-    ("quotations with no line of their own (known only as the one around others)", "quotation own_lines=0\n", 73),
+    ("quotations with no line of their own (known only as the one around others)", "quotation own_lines=0\n", 71),   # 73 until hebrew-greek-cf v0.6
     ("Salkinson quotations carried from a Greek NT quotation, with a speaker and an addressee among the persons",
-     "text name=salkinson\n  h:quotation\ng:quotation\ns:person\na:person\nh -carried> g\nh -speaker> s\nh -addressee> a\n", 712),   # 716 to v0.5
-    ("Delitzsch clauses inside a second-level quotation whose mark of force is imperative", "text name=delitzsch\n  quotation hna_quote_level=2\n    clause hna_force=imperative\n", 159),
-    ("hiphil verbs in both Hebrew NTs (the stem under the Tanakh's name)", "word hkey pos=verb stem=hiphil\n", 4285),
-    ("Salkinson pronoun suffixes with a referent and the word that last named it", "text name=salkinson\n  a:word hna_target=sfx hna_referent\n  b:word\na -hna_antecedent> b\n", 17961),
+     "text name=salkinson\n  h:quotation\ng:quotation\ns:person\na:person\nh -carried> g\nh -speaker> s\nh -addressee> a\n", 738),   # 716 to v0.5; 712 until hebrew-greek-cf v0.6
+    ("Delitzsch clauses inside a second-level quotation whose mark of force is imperative", "text name=delitzsch\n  quotation hna_quote_level=2\n    clause hna_force=imperative\n", 161),   # 159 until hebrew-greek-cf v0.6
+    ("hiphil verbs in both Hebrew NTs (the stem under the Tanakh's name)", "word hkey pos=verb stem=hiphil\n", 4509),   # 4285 until hebrew-greek-cf v0.6
+    ("Salkinson pronoun suffixes with a referent and the word that last named it", "text name=salkinson\n  a:word hna_target=sfx hna_referent\n  b:word\na -hna_antecedent> b\n", 17990),   # 17961 until hebrew-greek-cf v0.6
 )
 
 
@@ -486,6 +486,39 @@ def add_word_layers(c: Corpus) -> None:
     c.report["layers"]["addressees"] = dict(st)
 
 
+NT_BOOKS = ("MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV").split()
+BRIDGE_PARTS = "id_map_v0.19.tsv"   # in hebrew-nt-analysis (from v0.20): the parts of v0.19, which hebrew-nt-bridge v0.4 links to, -> the parts now
+
+
+def part_key(pid: str) -> tuple:
+    """'del:400050160142' -> ('MAT', 5, 16, 13, 1): book, chapter, verse, word index and part from 0"""
+    d = pid.split(":")[1]
+    return NT_BOOKS[int(d[:2]) - 40], int(d[2:5]), int(d[5:8]), int(d[8:11]) - 1, int(d[11:]) - 1
+
+
+def bridge_parts(an: Path, ed: str) -> dict | None:
+    """old part -> its part now, for the parts the analysis has cut anew since the bridge's word table (BRIDGE_PARTS); None where there
+    is no map. A part cut anew goes to the new part, among those holding its letters, that shares most letters with it (ties: the first);
+    a part that is gone goes to None."""
+    f = an / ed / BRIDGE_PARTS
+    if not f.exists():
+        return None
+    out = {}
+    for line in f.read_text(encoding="utf-8").splitlines()[1:]:
+        old, new, _, old_text, new_text, _, now = line.split("\t")
+        if now == "same":
+            continue
+        ids, pieces = new.split(), new_text.split()
+        if not ids:
+            out[part_key(old)] = None
+            continue
+        if len(pieces) != len(ids):
+            pieces = [new_text] * len(ids)
+        share = [sum((collections.Counter(old_text) & collections.Counter(pc)).values()) for pc in pieces]
+        out[part_key(old)] = part_key(ids[share.index(max(share))])
+    return out
+
+
 def add_hebrew_nt(c: Corpus) -> None:
     """the two Hebrew NTs: words, tokens, clause segments, sections, text; then the links to the Greek NT, the parallel verses, the quotes"""
     import pyarrow.parquet as pq
@@ -601,9 +634,17 @@ def add_hebrew_nt(c: Corpus) -> None:
             c.F["book"][h], c.F["sec"][h] = b, f"{tag}.{b}"
         c.F["name"][c.node("text", [s for sl in books.values() for s in sl], name)] = name
         st["words"] = len(rows)
+        moved = bridge_parts(an, ed)
         for r in pq.read_table(br / "links" / f"{ed}.parquet").to_pylist():
             a = c.slot.get(r["greek_id"][1:])
-            t = c.slot.get(f"{ed} {r['book']} {r['chapter']}:{r['verse']} {r['i']}.{r['part']}")
+            k = (r["book"], r["chapter"], r["verse"], r["i"], r["part"])
+            if moved is not None and k in moved:                        # the part was cut anew since the bridge's word table
+                st["links on a part cut anew"] += 1
+                k = moved[k]
+                if k is None:
+                    st["links on a part now gone"] += 1
+                    continue
+            t = c.slot.get(f"{ed} {k[0]} {k[1]}:{k[2]} {k[3]}.{k[4]}")
             st["links"] += 1
             st["links placed"] += c.edge(ed, a, t, r["link"], "hebrew-nt-bridge")
             if t and r["tanakh"]:                                       # the part lies in a stretch that follows this Tanakh verse

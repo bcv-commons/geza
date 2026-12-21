@@ -17,8 +17,8 @@
    ]
   },
   "greek-nt-clause-layout": {
-   "tag": "v0.11",
-   "revision": "5149284d",
+   "tag": "v0.12",
+   "revision": "e05cfea6",
    "licence": "cc-by-4.0",
    "files": [
     "data/clauses.parquet"
@@ -73,8 +73,8 @@
    ]
   },
   "noun-relations": {
-   "tag": "v0.1",
-   "revision": "73f86ec8",
+   "tag": "v0.2",
+   "revision": "41fd919d",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
@@ -97,8 +97,8 @@
    ]
   },
   "addressees": {
-   "tag": "v0.8",
-   "revision": "66845a6e",
+   "tag": "v0.10",
+   "revision": "71f62a8e",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
@@ -114,8 +114,8 @@
    ]
   },
   "hebrew-nt-analysis": {
-   "tag": "v0.14",
-   "revision": "5f413a3f",
+   "tag": "v0.22",
+   "revision": "3e590b30",
    "licence": "cc-by-4.0-and-cc-by-sa-4.0",
    "files": [
     "heb_scg/words.parquet",
@@ -131,7 +131,9 @@
     "heb_mod/pieces.parquet",
     "heb_mod/clause_marks.parquet",
     "heb_mod/speech.parquet",
-    "heb_mod/referents.parquet"
+    "heb_mod/referents.parquet",
+    "heb_scg/id_map_v0.19.tsv",
+    "heb_mod/id_map_v0.19.tsv"
    ],
    "tables": {
     "words": "cc-by-4.0",
@@ -145,8 +147,8 @@
    "note": "analysis by a tagger trained on MACULA Hebrew (dicta-il/dictabert) with rules and values carried through word links; the tagger's values are not checked by a person (see the _basis and _p features)"
   },
   "hebrew-nt-bridge": {
-   "tag": "v0.3",
-   "revision": "a1a3d5ed",
+   "tag": "v0.4",
+   "revision": "cdd106e1",
    "licence": "cc-by-4.0",
    "files": [
     "links/*.parquet",
@@ -174,8 +176,8 @@
    ]
   },
   "passage-facts": {
-   "tag": "v0.3.7",
-   "revision": "0fb10725",
+   "tag": "v0.3.9",
+   "revision": "bbc6f5a8",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.jsonl"

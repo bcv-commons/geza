@@ -201,6 +201,22 @@ The whole is CC BY-SA 4.0. Each feature's metadata names its source and licence,
     under `pf_`.
   - The inputs are fetched from Hugging Face at their tags; a card with two licences is read by its `license_name`
     (hebrew-nt-analysis: CC BY 4.0 and CC BY-SA 4.0 by table, stated on each feature).
+- v0.5: the fix round of 2026-12-02. clause-columns v1.6 (Hebrew `voice` active on 878 niphal clauses whose subject the
+  verb frames settle as the one acting, with `subj_role` and `undergoer_basis` following; Greek `force` declarative on 736
+  clauses embedded in a question), reference-status v0.4 (11 Hebrew phrases, an ACAI link moved off a prefix part) and
+  addressees v0.7 (character joins break ties the same way every run: `speaker` on 20 quotations, hearers on 3,607). Every
+  other layer is that of v0.4 (the layers table names the version v0.4 had); word numbers are those of v0.4. The units whose
+  count moved from v0.4 to v0.6:
+
+| Unit | v0.4 | v0.6 |
+|---|---|---|
+| `phrase` | 203,502 | 203,501 |
+| `line` | 200,118 | 200,136 |
+| `clause` | 187,502 | 187,510 |
+| `quotation` | 11,148 | 11,197 |
+| `person` | 532 | 535 |
+| `fact` | 71,113 | 71,317 |
+
 - v0.6: the speech round of 2026-12-10 (reported by bible-song-builder: Greek NT speeches the speaker data had lost are
   filled in from the Greek, spans added, cut or ended where the Greek shows it, inner speakers get ids). New pins:
   greek-nt-clause-layout v0.11 (29,706 lines, 29,698), clause-columns v1.7, clause-connectives v0.4, clause-extras v0.3,
@@ -210,11 +226,25 @@ The whole is CC BY-SA 4.0. Each feature's metadata names its source and licence,
   empties `ad_addressee_id` where the hearer has no entity (5,910 values -> 2,831). The Hebrew side carries the Septuagint
   verse map mended on 2026-12-08: placed Septuagint words `sure` 244,078 (243,800), `not placed` 13,279 (13,528), verses
   with a parallel Tanakh verse 23,252 (23,221); argument-roles' Hebrew `voice` follows clause-columns v1.6.
-- v0.5: the fix round of 2026-12-02. clause-columns v1.6 (Hebrew `voice` active on 878 niphal clauses whose subject the
-  verb frames settle as the one acting, with `subj_role` and `undergoer_basis` following; Greek `force` declarative on 736
-  clauses embedded in a question), reference-status v0.4 (11 Hebrew phrases, an ACAI link moved off a prefix part) and
-  addressees v0.7 (character joins break ties the same way every run: `speaker` on 20 quotations, hearers on 3,607). Every
-  other layer is that of v0.4 (the layers table names the version v0.4 had); word numbers are those of v0.4. The units whose
-  count moved:
+- v0.7 (2026-12-21): every layer at its newest published version of 2026-12-21. New pins: greek-nt-clause-layout v0.12,
+  noun-relations v0.2, addressees v0.10, hebrew-nt-analysis v0.22 (from v0.14), hebrew-nt-bridge v0.4 (from v0.3),
+  passage-facts v0.3.9; the others as in v0.6.
+  - **The Hebrew New Testaments** (hebrew-nt-analysis v0.22): both editions on the words of hebrew-nt-source v0.6, with the
+    lexeme mends of that source (Delitzsch: another Strong's number on 8,140 parts, 469 words cut differently; Salkinson: 2,456
+    and 29). Word parts: Salkinson 179,039 (179,037), Delitzsch 172,023 (171,974). The speech tables carry the restored speeches
+    of 2026-12-10: Hebrew NT quotations carried from a Greek one 2,031 and 2,035. Lexemes 23,321 (23,294).
+  - **The links to the Greek** (hebrew-nt-bridge v0.4): Salkinson's Galatians 4 mended, and his lexemes those of the mended
+    word table (`tier_heb_scg` 3,164 pairs, 3,202). The bridge's links name the word parts of hebrew-nt-analysis v0.19; where
+    v0.20 cut a word anew, a link is carried through the analysis's `id_map_v0.19.tsv` to the new part that holds most of the
+    old part's letters: 31 Salkinson and 603 Delitzsch links; one link per edition is left out, its part gone. `heb_scg`
+    123,760 links, `heb_mod` 128,511; `quotes` 1,318 (1,298).
+  - **noun-relations** v0.2: 1,002 more Greek genitive pairs from MACULA Greek's tree (`nr_relation` 62,634, 61,632).
+  - **addressees** v0.10: no hearer is named by a verb, a function word or a pronoun any more; the new column
+    `ad_addressee_words_kind`; `speaker` edges 9,834 (9,632), `addressee` 4,521 (4,490). Its Song of Songs and Kohelet rows
+    are built on hebrew-speaker-layer v0.18, which the Tanakh clause layout (v0.37.2) predates: 42 such rows name a
+    quotation the layout does not have and are not in this dataset.
+  - **passage-facts** v0.3.9 (the Song's and Kohelet's voices): 71,313 facts. **greek-nt-clause-layout** v0.12: the grammar
+    columns of four lines read again.
+  The units whose count moved:
 
 @MOVED@
