@@ -9,18 +9,21 @@ grc/we_kind.parquet (inclusive-we v0.2, votes of translations: a file of its own
 README.md and SHA256SUMS are written by hand / sha256sum. No Greek word is written.
 
 count on a constituent, from its head word, by the first basis that gives one:
+  negative     the head is οὐδείς / μηδείς (no one): 0
   numeral      a cardinal number word that stands under the same node as the head (δύο μαθητάς), or numbers joined there
                (ἑκατὸν πεντήκοντα τρεῖς = 153); not a number in a dependent phrase (εἷς τῶν δώδεκα gives 1, from εἷς); where the
-               head is a genitive beside a number word in another case (ἐξ ὑμῶν εἷς), that number
+               head is a genitive beside a number word in another case (ἐξ ὑμῶν εἷς), that number; numbers joined by ἤ give a range
+               (δυσὶν ἢ τρισίν: 2-3)
   group        the head is itself a number word with the article (οἱ δώδεκα, οἱ ἕνδεκα)
   quantifier   ὀλίγος few; πολύς, πλείων, πλεῖστος many; ἀμφότεροι 2 (under the head's node, as numerals; on a plural head only:
-               πολλὴ εἰρήνη is "much", one referent)
+               πολλὴ εἰρήνη is "much", one referent; not a neuter quantifier alone as an adverbial: πολλὰ παρεκάλεσα)
                numeral, group and quantifier are not used where the constituent joins words with καί / τε (οἱ ἕνδεκα καὶ πάντες οἱ λοιποί)
   coordination the constituent holds only names (wtype proper), articles and καί / τε, its head one of the names: the number of
-               names (2 or more)
+               names (2 or more); not καί after an article (Σαῦλος, ὁ καὶ Παῦλος: also called)
   tracked      a plural pronoun whose MACULA referents are 2 or more words, each singular (the count of them), or one word
-               whose own constituent has a count; count_from = the referents' word ids
-  collective   a singular head of a closed list of nouns for a crowd or a people (ὄχλος, πλῆθος, λαός, στρατιά, ἔθνος): many
+               whose own constituent has a count; count_from = the referents' word ids; not where ἤ stands between referents
+               close together (ἀδελφὸς ἢ ἀδελφή)
+  collective   a singular head of a closed list of nouns for a crowd or a people (ὄχλος, πλῆθος, λαός, στρατιά, ἔθνος, δῆμος): many
   singular     the head is grammatically singular: 1
 A plural with none of these stays empty. Number words above 3 are given as the number itself ("12"); few / many only from the
 quantifiers and collectives. clause counts: the subject constituent's count, or where the subject is only in the verb's ending,
@@ -41,7 +44,9 @@ NUMBERS = {"εἷς": 1, "δύο": 2, "τρεῖς": 3, "τέσσαρες": 4, "
            "τριακόσιοι": 300, "τετρακόσιοι": 400, "πεντακόσιοι": 500, "ἑξακόσιοι": 600, "χίλιοι": 1000, "δισχίλιοι": 2000,
            "τρισχίλιοι": 3000, "τετρακισχίλιοι": 4000, "πεντακισχίλιοι": 5000, "ἑπτακισχίλιοι": 7000, "μύριοι": 10000}
 QUANT = {"ὀλίγος": "few", "πολύς": "many", "πλείων": "many", "πλεῖστος": "many", "ἀμφότεροι": "2"}
-COLLECTIVE = {"ὄχλος", "πλῆθος", "λαός", "στρατιά", "ἔθνος"}
+COLLECTIVE = {"ὄχλος", "πλῆθος", "λαός", "στρατιά", "ἔθνος", "δῆμος"}
+NEGATIVE = {"οὐδείς", "μηδείς"}                                      # no one: 0
+OR = "ἤ"
 JOIN = {"καί", "τε"}
 WITHOUT = "tgl_ulb"                                                  # a sealed language of lashon's votes in inclusive-we: left out
 NOMINAL = {"noun", "pron", "adj", "num", "det"}
@@ -58,8 +63,8 @@ def bare(x):
 class Greek:
     def __init__(self):
         sp = sqlite3.connect(HERE / "macula-spine.db")
-        self.w = {k: dict(lemma=l, cls=c, number=n, case=cs, person=p) for k, l, c, n, cs, p in
-                  sp.execute("select key,lemma,class,number,case_,person from macula_words where lang='grc'")}
+        self.w = {k: dict(lemma=l, cls=c, number=n, case=cs, person=p, gender=gd) for k, l, c, n, cs, p, gd in
+                  sp.execute("select key,lemma,class,number,case_,person,gender from macula_words where lang='grc'")}
         self.refs = collections.defaultdict(list)
         for s, t, k in sp.execute("select src_key,tgt_key,kind from refs where kind in ('referent','subjref')"):
             if s in self.w:
@@ -89,10 +94,24 @@ class Greek:
         return False
 
 
-def direct(g: Greek, head: str, words: list[str]) -> tuple[str, str] | None:
+def direct(g: Greek, head: str, words: list[str], role: str | None = None) -> tuple[str, str] | None:
     h = g.w.get(head)
     if not h:
         return None
+    if h["lemma"] in NEGATIVE:                                        # οὐδείς, μηδείς: no one
+        return "0", "negative"
+    if any(g.w[k]["lemma"] == OR for k in words):                     # δυσὶν ἢ τρισίν: two or three; εἴκοσι πέντε ἢ τριάκοντα: 25-30
+        runs, cur = [], 0
+        for k in words:
+            if g.w[k]["lemma"] in NUMBERS:
+                cur += NUMBERS[g.w[k]["lemma"]]
+            elif g.w[k]["lemma"] == OR and cur:
+                runs.append(cur)
+                cur = 0
+        runs += [cur] if cur else []
+        if len(runs) >= 2:
+            lo, hi = min(runs), max(runs)
+            return (value(lo) if lo == hi else f"{lo}-{hi}"), "numeral"
     joined = any(g.w[k]["lemma"] in JOIN for k in words)          # "the eleven and all the others": the number is not the whole
     nums = [k for k in words if g.w[k]["lemma"] in NUMBERS and (k == head or g.under_head(head, k))]
     if nums and not joined:
@@ -103,11 +122,16 @@ def direct(g: Greek, head: str, words: list[str]) -> tuple[str, str] | None:
     if h["case"] == "genitive" and part and not joined:              # ἐξ ὑμῶν εἷς: the head is the partitive, the referent the number
         return value(sum(NUMBERS[g.w[k]["lemma"]] for k in part)), "numeral"
     qs = [k for k in words if g.w[k]["lemma"] in QUANT and (k == head or g.under_head(head, k))]
+    if qs and role == "adv" and words == [head] and h["gender"] == "neuter" and h["lemma"] != "ἀμφότεροι":
+        # πολλὰ παρεκάλεσα: a neuter quantifier standing alone as an adverbial is an adverb ("greatly"), no referent
+        qs = []
     if qs and not joined and (h["number"] == "plural" or g.w[qs[0]]["lemma"] == "ἀμφότεροι"):   # πολλὴ εἰρήνη is much, not many
         return QUANT[g.w[qs[0]]["lemma"]], "quantifier"
     names = [k for k in words if g.wtype.get(k) == "proper"]
     if len(names) >= 2 and head in names and all(k in names or g.w[k]["cls"] == "det" or g.w[k]["lemma"] in JOIN for k in words) \
-            and len({g.w[k]["case"] for k in names}) == 1 and any(g.w[k]["lemma"] in JOIN for k in words):
+            and len({g.w[k]["case"] for k in names}) == 1 and any(g.w[k]["lemma"] in JOIN for k in words) \
+            and not any(g.w[k]["lemma"] in JOIN and i and g.w[words[i - 1]]["cls"] == "det" for i, k in enumerate(words)):
+        # Σαῦλος, ὁ καὶ Παῦλος: "who is also called", one man
         return value(len(names)), "coordination"
     return None
 
@@ -128,13 +152,17 @@ def counts(g: Greek, cons: list[dict], clauses: list[dict]) -> tuple[list[dict],
         if r["role"] == "v" or not r["head"]:
             continue
         head = bare(r["head"])
-        d = direct(g, head, g.span(bare(r["first"]), bare(r["last"])))
+        d = direct(g, head, g.span(bare(r["first"]), bare(r["last"])), r["role"])
         if d:
             out[i]["count"], out[i]["count_basis"] = d
 
     def tracked(src: str, kind: str) -> tuple[str, str] | None:
         ts = [t for t in dict.fromkeys(g.refs.get((src, kind), [])) if t in g.w and g.w[t]["cls"] in NOMINAL]
         if not ts:
+            return None
+        order = sorted(g.seq[t] for t in ts)
+        between = [g.by_seq.get(q) for a, b in zip(order, order[1:]) if b - a <= 4 for q in range(a + 1, b)]
+        if any(k and g.w.get(k, {}).get("lemma") == OR for k in between):           # ἀδελφὸς ἢ ἀδελφή: one or the other, not two
             return None
         if len(ts) >= 2 and all(g.w[t]["number"] == "singular" for t in ts):     # a plural among them (Κορίνθιοι) leaves it open
             return value(len(ts)), " ".join("n1904:" + t for t in ts)

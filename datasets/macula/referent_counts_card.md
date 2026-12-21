@@ -45,7 +45,7 @@ One row per constituent: argument-roles' constituents, plus the clause's verb as
 | `ord` | the constituent's place in the clause |
 | `role` | `s`, `o`, `o2`, `io`, `p`, `adv`, `v` (argument-roles' relation) |
 | `head`, `first`, `last` | word ids |
-| `count` | `1`, `2`, `3`, a larger number as the number itself (`12`, `5000`), `few`, `many`, or empty |
+| `count` | `0`, `1`, `2`, `3`, a larger number as the number itself (`12`, `5000`), a range for numbers joined by "or" (`2-3`, `25-30`), `few`, `many`, or empty |
 | `count_basis` | why (see below) |
 | `count_from` | for `tracked`: the word ids of the referents, or the head of the constituent whose count was taken |
 
@@ -65,12 +65,13 @@ The count describes the constituent's head referent. Each constituent takes the 
 
 | Basis | Rule |
 |---|---|
-| `numeral` | A cardinal number word under the head's own node in MACULA's tree ("two disciples"), or number words joined there (153). A number inside a dependent phrase does not count: "one of the twelve" gives 1. A genitive head beside a number word ("one of you") takes that number. |
+| `negative` | The head is "no one" / "nothing" (οὐδείς, μηδείς): `0`. |
+| `numeral` | A cardinal number word under the head's own node in MACULA's tree ("two disciples"), or number words joined there (153). A number inside a dependent phrase does not count: "one of the twelve" gives 1. A genitive head beside a number word ("one of you") takes that number. Numbers joined by "or" give a range ("two or three witnesses": `2-3`; the same number twice gives that number). |
 | `group` | The head is itself a number word with the article ("the twelve", "the five thousand"). |
-| `quantifier` | "few" gives `few`; "many", "more" and "most" give `many`; "both" gives `2`. Only on a plural head ("much peace" is one referent). |
-| `coordination` | Only names, articles and "and", with the head one of the names: the number of names. |
-| `tracked` | A plural pronoun followed through MACULA's `referent` links: two or more referent words, each singular, give their number ("we" = Paul, Silvanus, Timothy: 3); or one referent word whose own constituent has a count ("you" = "the seventy"). |
-| `collective` | A singular noun for a crowd or a people ("crowd", "multitude", "people", "army", "nation"): `many`. |
+| `quantifier` | "few" gives `few`; "many", "more" and "most" give `many`; "both" gives `2`. Only on a plural head ("much peace" is one referent), and not a neuter quantifier standing alone as an adverbial (πολλὰ παρεκάλεσα, "I urged him greatly": no referent). |
+| `coordination` | Only names, articles and "and", with the head one of the names: the number of names. Not "and" after an article (Σαῦλος, ὁ καὶ Παῦλος, "Saul, also called Paul": one man). |
+| `tracked` | A plural pronoun followed through MACULA's `referent` links: two or more referent words, each singular, give their number ("we" = Paul, Silvanus, Timothy: 3); or one referent word whose own constituent has a count ("you" = "the seventy"). Not where "or" stands between referents close together ("a brother or a sister": one or the other). |
+| `collective` | A singular noun for a crowd or a people ("crowd", "multitude", "people", "army", "nation", "the assembled people" δῆμος): `many`. |
 | `singular` | The head is grammatically singular: `1`. |
 
 - Number words, quantifiers and groups are not used where the constituent joins words with "and" ("the eleven and all the others" stays empty).
@@ -97,6 +98,13 @@ The rules were read against the Greek on samples of every basis (about 45 rows) 
 - "one of you" takes the number word.
 
 Where MACULA's own referent links are debatable, the value follows MACULA.
+
+## Versions
+
+- **v0.2** (@DATE@): six rules mended on lashon's check of v0.1. A fresh session, a language model, read 100 constituents against the Greek: 93 right, 6 wrong, 1 unsure.
+  - The six wrong ones led to: ranges for numbers joined by "or"; no count for referents joined by "or"; no count for an adverbial πολλά; Saul "also called" Paul is one; the negative basis (`0`); δῆμος among the collectives.
+  - Changed against v0.1: 315 heads `singular` -> `negative`; 10 quantifiers left empty; 10 numerals new or mended; 4 tracked groups left empty; 4 singular -> collective; 1 coordination -> singular.
+- v0.1 (2026-12-21): the first release.
 
 ## Inputs
 
