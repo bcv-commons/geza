@@ -77,6 +77,7 @@ All keyed by the clause keys of the two layouts; all built by rule from MACULA a
 | [hebrew-greek-bridge](https://huggingface.co/datasets/bcv-commons/hebrew-greek-bridge) | v0.1 | CC BY-SA 4.0 | Which Greek lexemes render a Hebrew lexeme in the Septuagint, and which Greek tense, voice and mood a Hebrew verb form corresponds to |
 | [hebrew-nt-analysis](https://huggingface.co/datasets/bcv-commons/hebrew-nt-analysis) | v0.2 | CC BY 4.0 | The Hebrew NTs of Salkinson–Ginsburg and Delitzsch analysed word by word as MACULA analyses the Tanakh |
 | [hebrew-nt-bridge](https://huggingface.co/datasets/bcv-commons/hebrew-nt-bridge) | v0.3 | CC BY 4.0 | Which Hebrew word renders which Greek NT word, in those two Hebrew NTs; from v0.3 also the Hebrew article, preposition, pronoun or conjunction (word part) that renders each Greek one, by rule |
+| [hebrew-nt-source](https://huggingface.co/datasets/bcv-commons/hebrew-nt-source) | v0.7 | CC BY 4.0 | The two Hebrew NTs as an alignment source: words and parts with stable ids, lexemes, dictionary numbers and the verse map to the Greek |
 | [aramaic-hebrew-equivalents](https://huggingface.co/datasets/bcv-commons/aramaic-hebrew-equivalents) | v0.1.1 | CC BY-SA 4.0 | The Hebrew equivalent of each Aramaic lexeme, so Hebrew data reaches the Aramaic parts |
 
 ## 5. Model-made layers (`-model`: no human check)
