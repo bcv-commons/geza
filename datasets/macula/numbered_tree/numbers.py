@@ -58,9 +58,12 @@ STEM = {k: (name, "") for k, name in enumerate(("qal", "niphal", "piel", "pual",
                                                 "hithpalpel", "pulal", "qal passive", "hishtaphel", "nithpael", "palel", "pealal", "pilel", "tiphil", "hothpaal",
                                                 "peal", "peil", "hithpeel", "pael", "hithpaal", "haphel", "aphel", "shaphel", "ithpeel", "ithpaal", "ithpoel", "hophal (Aramaic)", "eshtaphel"), 1)}
 
+# The mood of a whole clause, for the layers beside the trees (added 2026-12-22, geza)
+CLAUSE_MOOD = {1: ("declarative", ""), 2: ("directive", ""), 3: ("interrogative", ""), 4: ("conditional", ""), 5: ("irrealis", "")}
+
 TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_CLASS, "role": ROLE, "relation": RELATION,
           "clause kind": CLAUSE_KIND, "clause type": CLAUSE_TYPE, "person": PERSON, "number": NUMBER, "gender": GENDER, "case": CASE, "tense": TENSE,
-          "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM}
+          "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD}
 
 
 def number(table: dict, name) -> int:
