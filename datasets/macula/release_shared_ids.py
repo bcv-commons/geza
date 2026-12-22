@@ -1,6 +1,6 @@
 """Package bcv-commons/shared-ids (build_shared_ids.py) with its card, build.json and SHA256SUMS. Nothing is uploaded.
 
-    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_shared_ids --version v0.1 --out DIR [--before LAST] [--allow-dirty]
+    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_shared_ids --version v0.2 --out DIR --before LAST [--allow-dirty]
 """
 from __future__ import annotations
 
@@ -37,6 +37,9 @@ def main() -> None:
     commit = {k: subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ids.NODES[n], text=True).strip()
               for k, n in (("macula-hebrew", "hbo"), ("macula-greek", "grc"))}
     fig = ids.build(a.out, a.before)
+    extra = set(fig["greek"]["tree"]["id basis"]) - {"macula", "macula, by rule", "own, the clause line's", "own"}
+    if extra:
+        raise SystemExit(f"an id basis the card does not explain: {extra}")
     (a.out / "figures.json").unlink()
     build = {"dataset": "bcv-commons/shared-ids", "version": a.version, "built": datetime.date.today().isoformat(), "code": code,
              "inputs": {**{f"github:Clear-Bible/{k}": v for k, v in commit.items()}, "tanakh-clause-scheme": "v0.5 9ade3f46",
@@ -51,7 +54,9 @@ def main() -> None:
                  "G_LI_M": g["lines"]["macula"], "G_LI_O": g["lines"]["own"], "G_CO_M": g["constituents"]["macula"], "G_CO_O": g["constituents"]["own"],
                  "HIDDEN": t["leaves"]["hidden article"], "REPEATED": t["MACULA ids used more than once"], "MISSING": t["against MACULA's id"]["none"],
                  "FORMS": n["written forms"], "WORDS": n["dictionary words"], "NAMES": n["kinds"]["name"], "UNSURE": n["kinds"]["unsure"],
-                 "BOTH": n["words in both editions"], "PARTS": n["word parts"]}.items():
+                 "BOTH": n["words in both editions"], "PARTS": n["word parts"], "GT_S": g["tree"]["sentences"], "GT_G": g["tree"]["groups"],
+                 "GT_M": g["tree"]["id basis"]["macula"] + g["tree"]["sentences"], "GT_R": g["tree"]["id basis"]["macula, by rule"],
+                 "GT_L": g["tree"]["id basis"]["own, the clause line's"], "GT_O": g["tree"]["id basis"]["own"]}.items():
         card = card.replace(f"@{k}@", f"{v:,}" if isinstance(v, int) else v)
     assert "@" not in card, [x for x in card.splitlines() if "@" in x][:3]
     (a.out / "README.md").write_text(card)

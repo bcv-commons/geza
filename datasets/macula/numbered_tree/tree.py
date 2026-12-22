@@ -1,6 +1,6 @@
 """The numbered tree of the Greek New Testament on the shared ids, from MACULA Greek alone (CC BY 4.0).
 
-    cd datasets && ../shoresh/.venv/bin/python3 -m macula.numbered_tree.tree --out DIR [--shared-ids DIR_OF_A_SHARED_IDS_RELEASE]
+    cd datasets && ../shoresh/.venv/bin/python3 -m macula.numbered_tree.tree --out DIR --shared-ids DIR_OF_A_SHARED_IDS_RELEASE
 
 Words and groups are built by greek.py from MACULA's lowfat files and their heads mended from its nodes files (greek_heads.py).
 Then every id becomes a shared id: text number 2 + MACULA's own id.
@@ -9,10 +9,10 @@ Then every id becomes a shared id: text number 2 + MACULA's own id.
   group     2 + the nodeId of the node that holds exactly the group's words. Of several such nodes: the one with the group's own
             rule, else with its category, else the outermost; a node is given once. A group with no node (a joining word wrapped
             with what it introduces; "not" with what it denies) gets an id by MACULA's rule: first word, number of words, and a
-            level from 6 (ids.py's own cuts; the same words keep the id shared-ids already gave them).
+            level from 6. Where a clause line of ours with an id of its own has exactly these words, it is that id.
 Files (no word of any language in them: the first row holds field numbers, registry.FIELD):
-  words.tsv, groups.tsv, rules.tsv (number -> MACULA's rule name), ids.tsv (group, id_basis, MACULA nodes on the same words),
-  names.en.tsv, build.json
+  words.tsv, groups.tsv, rules.tsv (number -> MACULA's rule name), names.en.tsv, build.json
+The ids themselves are held by bcv-commons/shared-ids (groups/greek_tree, made by table() below): this builder looks them up.
 """
 from __future__ import annotations
 
@@ -57,72 +57,112 @@ def node_ids(folder: Path) -> tuple:
     return {k: v[::-1] for k, v in by.items()}, roots
 
 
-def shared_ids(tree, by, roots, earlier: dict) -> tuple:
-    """{group number of the builder: shared id}, rows for ids.tsv"""
-    cover, order = collections.defaultdict(list), {}
-    groups = {g["id"]: g for g in tree.nodes}
-    for w in tree.words:                                   # words in the order of the files
-        order[w["id"]] = len(order)
+def raw() -> tuple:
+    """the tree with the builder's own numbers, and every cell the fuller files changed"""
+    tree = greek.build(LOWFAT, files="[0-9]*.xml")
+    return tree, greek_heads.mend(tree, greek_nodes.sentences(NODES))
+
+
+def keyed(tree) -> list:
+    """One row per sentence and group, parents before their parts: the builder's number and the key the shared-ids table names it
+    by: what (sentence | group), first and last word (in the text's order), number of words, and depth: its place, from the outermost,
+    among the groups with the same first, last and number of words. `start` is the first word in the tree's order (a word that must stand
+    second in its clause is first in the tree): MACULA's ids begin with it, and so do ours."""
+    cover, groups = collections.defaultdict(list), {g["id"]: g for g in tree.nodes}
+    for w in tree.words:
         up = w["parent"]
         while up:
             cover[up].append(w["id"])
             up = groups[up]["parent"]
     rule = {n: name for name, n in tree.rules.items()}
-    sentences = [g["id"] for g in tree.nodes if g["class"] == 300]
+    depth_of = {}
+
+    def deep(i):                                            # a group added by the mending can stand before its parent in the list
+        chain = []
+        while i and i not in depth_of:
+            chain.append(i)
+            i = groups[i]["parent"]
+        d = depth_of[i] if i else -1
+        for j in reversed(chain):
+            d += 1
+            depth_of[j] = d
+    for g in tree.nodes:
+        deep(g["id"])
+    seen, rows = collections.Counter(), []
+    for g in sorted(tree.nodes, key=lambda g: (g["sentence"], depth_of[g["id"]], g["id"])):
+        ws = cover[g["id"]]
+        what = "sentence" if g["class"] == 300 else "group"
+        k = (what, min(ws), max(ws), len(ws))
+        seen[k] += 1
+        rows.append({"n": g["id"], "what": what, "first": min(ws), "last": max(ws), "size": len(ws), "depth": seen[k], "words": frozenset(ws), "start": ws[0],
+                     "cat": tree.cats.get(g["id"], ""), "rule": rule.get(g["rule"], "")})
+    return rows
+
+
+def table(tree, lines_own: dict, taken: dict) -> tuple:
+    """The shared id of every sentence and group (called by build_shared_ids, which holds the ids).
+    lines_own: {(first word, number of words): (id, words)} of the clause lines that have an id of our own; taken: {(first word,
+    number of words): levels in use}. Gives the rows of groups/greek_tree and the counts by basis."""
+    by, roots = node_ids(NODES)
+    rows = keyed(tree)
+    sentences = [r for r in rows if r["what"] == "sentence"]
     if len(sentences) != len(roots):
         raise SystemExit(f"{len(sentences)} sentences in the lowfat files, {len(roots)} in the nodes files")
-    out, rows, used, basis = {}, [], set(), collections.Counter()
-    for g, r in zip(sentences, roots):
-        out[g] = r
-        used.add(r)
-    own = collections.Counter()
-    depth = lambda i: 0 if not groups[i]["parent"] else 1 + depth(groups[i]["parent"])
-    for g in sorted((g for g in tree.nodes if g["class"] != 300), key=lambda g: (g["sentence"], depth(g["id"]), g["id"])):
-        ws = cover[g["id"]]
-        cand = [c for c in by.get(frozenset(ws), []) if c[0] not in used]
-        mine, cat = rule.get(g["rule"], ""), tree.cats.get(g["id"], "")
-        pick = next((c for c in cand if mine and c[2] == mine), None) or next((c for c in cand if cat and c[1] == CAT.get(cat, cat)), None) \
-            or (cand[0] if cand else None)
+    used, basis, mine = set(roots), collections.Counter(), collections.defaultdict(set)
+    for r, root in zip(sorted(sentences, key=lambda r: r["n"]), roots):
+        r.update(id=root, id_basis="macula", nodes=len(by.get(r["words"], [])))
+    for r in rows:
+        if r["what"] == "sentence":
+            continue
+        every = by.get(r["words"], [])
+        cand = [c for c in every if c[0] not in used]
+        cat = CAT.get(r["cat"], r["cat"])
+        pick = next((c for c in cand if r["rule"] and c[2] == r["rule"]), None) or next((c for c in cand if cat and c[1] == cat), None) or (cand[0] if cand else None)
         if pick:
-            how = "macula" if len(by[frozenset(ws)]) == 1 else "macula, by rule" if mine and pick[2] == mine else "macula, by category" if cat and pick[1] == CAT.get(cat, cat) else "macula, outermost"
-            out[g["id"]] = pick[0]
+            how = "macula" if len(every) == 1 else "macula, by rule" if r["rule"] and pick[2] == r["rule"] else "macula, by category" if cat and pick[1] == cat else "macula, outermost"
             used.add(pick[0])
+            i = pick[0]
         else:
-            first = min(ws, key=order.get)
-            key = (first, len(ws))
-            old = earlier.get(key)
-            level = int(old[-1]) if old and not own[key] else 6 + own[key] + (1 if old and int(old[-1]) == 6 + own[key] else 0)
-            own[key] += 1
-            if level > 9:
-                raise SystemExit(f"no level left for an own group at {key}")
-            out[g["id"]] = f"{first:011d}{len(ws):03d}{level}"
-            how = "own, as in shared-ids" if old and out[g["id"]] == old else "own"
+            line = lines_own.get((r["first"], r["size"]))
+            key = (int(line[0][:11]), r["size"]) if line and line[1] == r["words"] else (r["start"], r["size"])
+            if line and line[1] == r["words"] and int(line[0][-1]) not in mine[key]:
+                i, how = line[0], "own, the clause line's"
+            else:
+                level = next((v for v in range(6, 10) if v not in taken.get(key, ()) and v not in mine[key]), None)
+                if level is None:
+                    raise SystemExit(f"no level left for a group of our own at {key}")
+                i, how = f"{r['start']:011d}{r['size']:03d}{level}", "own"
+            mine[key].add(int(i[-1]))
+        r.update(id=i, id_basis=how, nodes=len(every))
         basis[how] += 1
-        rows.append((out[g["id"]], how, len(by.get(frozenset(ws), []))))
-    if len(set(out.values())) != len(out):
+    if len({r["id"] for r in rows}) != len(rows):
         raise SystemExit("two groups with one id")
-    return out, rows, dict(basis)
+    T = str(TEXT)
+    return [{"what": r["what"], "first": T + f"{r['first']:011d}", "last": T + f"{r['last']:011d}", "size": r["size"], "depth": r["depth"],
+             "start": T + f"{r['start']:011d}", "cat": r["cat"],
+             "rule": r["rule"], "id": T + r["id"], "id_basis": r["id_basis"], "macula_nodes": r["nodes"]} for r in rows], dict(basis)
 
 
-def build(out: Path, shared: Path | None):
-    tree = greek.build(LOWFAT, files="[0-9]*.xml")
-    changes = greek_heads.mend(tree, greek_nodes.sentences(NODES))
-    by, roots = node_ids(NODES)
-    earlier = {}
-    if shared:
-        import pyarrow.parquet as pq
-        for f in ("greek_lines", "greek_constituents"):
-            for r in pq.read_table(shared / "groups" / f"{f}.parquet").to_pylist():
-                if r["id"] and r["id_basis"] == "own":
-                    earlier[(int(r["id"][1:12]), int(r["id"][12:15]))] = r["id"][1:]
-    fixed = 0
-    if shared:                                              # the words MACULA gives no number of their own (shared-ids numbers/)
-        with open(shared / "numbers" / "macula_number_fixes.tsv", encoding="utf-8") as f:
-            fix = {int(r[0][1:]): int(r[2]) for r in (l.rstrip("\n").split("\t") for l in list(f)[1:]) if r[0][0] == str(TEXT)}
-        for w in tree.words:
-            if w["id"] in fix:
-                w["lexeme"], w["sub"], fixed = fix[w["id"]], 0, fixed + 1
-    gid, id_rows, basis = shared_ids(tree, by, roots, earlier)
+def build(out: Path, shared: Path):
+    import pyarrow.parquet as pq
+    tree, changes = raw()
+    ids = {(r["what"], r["first"], r["last"], r["size"], r["depth"]): r for r in pq.read_table(shared / "groups" / "greek_tree.parquet").to_pylist()}
+    gid, id_rows, basis = {}, [], collections.Counter()
+    T = str(TEXT)
+    for r in keyed(tree):
+        row = ids.get((r["what"], T + f"{r['first']:011d}", T + f"{r['last']:011d}", r["size"], r["depth"]))
+        if row is None or row["rule"] != r["rule"]:
+            raise SystemExit(f"shared-ids has no id for {r['what']} {r['first']}-{r['last']} ({r['size']} words, depth {r['depth']}, rule {r['rule']})")
+        gid[r["n"]] = row["id"][1:]
+        basis[row["id_basis"]] += 1
+    if len(set(gid.values())) != len(gid):
+        raise SystemExit("two groups with one id")
+    fixed = 0                                               # the words MACULA gives no number of their own (shared-ids numbers/)
+    with open(shared / "numbers" / "macula_number_fixes.tsv", encoding="utf-8") as f:
+        fix = {int(r[0][1:]): int(r[2]) for r in (l.rstrip("\n").split("\t") for l in list(f)[1:]) if r[0][0] == T}
+    for w in tree.words:
+        if w["id"] in fix:
+            w["lexeme"], w["sub"], fixed = fix[w["id"]], 0, fixed + 1
     T = TEXT * 10 ** 11
     tid = lambda w: T + w if w else 0
     sid = lambda g: int(f"{TEXT}{gid[g]}") if g else 0
@@ -140,13 +180,10 @@ def build(out: Path, shared: Path | None):
     with open(out / "rules.tsv", "w") as f:
         f.write("number\tsource rule\n")
         f.writelines(f"{k}\t{name}\n" for name, k in sorted(tree.rules.items(), key=lambda r: r[1]))
-    with open(out / "ids.tsv", "w") as f:
-        f.write("id\tid_basis\tmacula_nodes_on_the_same_words\n")
-        f.writelines(f"{TEXT}{i}\t{how}\t{n}\n" for i, how, n in id_rows)
     registry.write_names(out / "names.en.tsv")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=GREEK, text=True).strip()
     sums = lambda d: hashlib.sha256("".join(hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(d.glob("[0-9]*.xml"))).encode()).hexdigest()
-    meta = {"source": f"github:Clear-Bible/macula-greek {commit}", "lowfat": sums(LOWFAT), "nodes": sums(NODES), "report": report, "id basis": basis,
+    meta = {"source": f"github:Clear-Bible/macula-greek {commit}", "lowfat": sums(LOWFAT), "nodes": sums(NODES), "report": report, "id basis": dict(basis),
             "cells changed by the fuller files": len(changes), "dictionary numbers from shared-ids": fixed, "groups by class": dict(collections.Counter(g["class"] for g in tree.nodes)),
             "not numbered (source value: places)": {f"{a}: {' '.join(v.split())[:60]}": n for (a, v), n in sorted(tree.unknown.items(), key=lambda r: -r[1])}}
     (out / "build.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
@@ -156,6 +193,6 @@ def build(out: Path, shared: Path | None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--shared-ids", type=Path)
+    ap.add_argument("--shared-ids", type=Path, required=True, help="a shared-ids release from v0.2 (groups/greek_tree.parquet)")
     a = ap.parse_args()
     print(json.dumps(build(a.out, a.shared_ids), ensure_ascii=False, indent=1))

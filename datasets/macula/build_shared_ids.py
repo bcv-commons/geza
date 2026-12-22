@@ -294,6 +294,7 @@ def greek_tables(out: Path, c: Cuts, fig: dict) -> None:
         node = next((x["id"] for x in c.span.get(k, []) if x["cat"] == "CL" and x["size"] == n), None)
         claims.append((node, r["first"], n))
     rows = [{"line": r["first"], "id": i, "id_basis": b} for r, (i, b) in zip(ln, c.settle(claims))]
+    lines_own = {(int(r["first"]), len(r["words"])): (x["id"][1:], frozenset(int(bare(w)[:11]) for w in r["words"])) for r, x in zip(ln, rows) if x["id_basis"] == "own"}
     write(out / "groups/greek_lines.parquet", rows)
     fig["lines"] = dict(collections.Counter(r["id_basis"] for r in rows))
     q = pq.read_table(GREEK_CONS, columns=["clause_key", "ord", "role", "first", "last"]).to_pylist()
@@ -301,6 +302,15 @@ def greek_tables(out: Path, c: Cuts, fig: dict) -> None:
     rows = [{"line": r["clause_key"], "ord": r["ord"], "id": i, "id_basis": b} for r, (i, b) in zip(q, c.settle(claims))]
     write(out / "groups/greek_constituents.parquet", rows)
     fig["constituents"] = dict(collections.Counter(r["id_basis"] for r in rows))
+    # v0.2: the groups of MACULA's simpler (lowfat) trees, as the numbered tree has them. Levels our tables use are not given again;
+    # a wrapper group with exactly the words of a clause line that has an id of its own is that line
+    from macula.numbered_tree import tree as nt
+    taken = collections.defaultdict(set)
+    for (first, size), n in c.own.items():
+        taken[(int(first), size)] |= set(range(6, 6 + n))
+    rows, basis = nt.table(nt.raw()[0], lines_own, taken)
+    write(out / "groups/greek_tree.parquet", rows)
+    fig["tree"] = {"sentences": sum(r["what"] == "sentence" for r in rows), "groups": sum(r["what"] == "group" for r in rows), "id basis": basis}
 
 
 _books: dict = {}
@@ -456,6 +466,10 @@ def build(out: Path, before: Path | None = None) -> dict:
     tsv(out / "texts.tsv", [dict(zip(("text", "prefix", "name", "word_digits", "part_digits", "group_digits"), t)) for t in TEXTS])
     dictionary(out, fig, before)
     groups(out, fig)
+    if before:                                              # no published id changes: every group table of the last release, row for row
+        for f in sorted((before / "groups").glob("*.parquet")):
+            if not pq.read_table(f).equals(pq.read_table(out / "groups" / f.name)):
+                raise SystemExit(f"groups/{f.name} is not the last release's")
     (out / "figures.json").write_text(json.dumps(fig, indent=1, ensure_ascii=False) + "\n")
     return fig
 
