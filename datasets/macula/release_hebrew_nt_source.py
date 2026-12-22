@@ -30,6 +30,10 @@ Writes DIR/<edition>/ (heb_scg ids scg:..., heb_mod ids del:...):
   id_map_v0.4.tsv  part ids of hebrew-nt-source v0.4, level 1 and level 2 -> this release's (nt_source_id_map)
 DIR/README.md, DIR/validate.py, DIR/SHA256SUMS.
 
+From v0.7 words, parts and new_lexemes.tsv have dictionary_number: the number of the dictionary word a minted key belongs to
+(bcv-commons/shared-ids numbers/written_forms.tsv, pinned below); empty on every other lexeme. A key without a number there
+stops the build: publish shared-ids for it first (build_shared_ids --before).
+
 The minted keys live in resources/hebrew_nt_source/new_lexemes.tsv: a key, once minted, is never renumbered or reused; a
 build adds keys after the highest n for groups it has not seen.
 """
@@ -62,6 +66,8 @@ ROOT = MACULA.parents[1]
 MENDED_DIR = MACULA / "data" / "clause-tagger" / "export-next-2026-11-28"
 GREEK_WORDS = MACULA / "data" / "bridge-corpus" / "inputs" / "word-parts@v1.1" / "greek" / "words.tsv"
 NEW_KEYS = ROOT / "resources" / "hebrew_nt_source" / "new_lexemes.tsv"
+DICTIONARY = MACULA / "data" / "shared-ids-v0.1" / "numbers" / "written_forms.tsv"
+DICTIONARY_PIN = ("v0.1", "139ec768cdaa4be63181d7d82124ed8e783b99c7", "8836c3d196f98b9f826a540e260d11b997919358611d7dfe070d5ff83e9333e3")
 FAULTS = MACULA / "text_faults" / "text_faults.tsv"
 PREVIOUS = ("v0.4", MACULA / "data" / "releases-2026-12-03" / "hebrew-nt-source-v0.4")   # the release the aligner is pinned to: id_map_v0.4.tsv
 CARD = MACULA / "hebrew_nt_source_card.md"
@@ -153,6 +159,14 @@ def wid(b, c, v, i, text="scg"):
 
 def skel(s):
     return hp.skel(bnp.CANT.sub("", ud.normalize("NFC", s or "")).replace("־", ""))
+
+
+def dictionary_numbers():
+    """minted key -> the number of its dictionary word, as text like `strong` (no floats for a column with empties)"""
+    if sha(DICTIONARY) != DICTIONARY_PIN[2]:
+        raise SystemExit(f"{DICTIONARY} is not the pinned file")
+    with open(DICTIONARY, encoding="utf-8", newline="") as f:
+        return {f"hbo:new-{int(r['form_number']) - NEW_BASE}": r["number"] for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)}
 
 
 def order(r):
@@ -365,6 +379,12 @@ def build_edition(out: Path, tag: str, ED: str, code: str, today: str, tanakh: d
                               "class": p["class"], "lemma": p["lemma"], "lexeme": plx, "strong": pst, "carrier": int(mark),
                               "basis": p["source"], "cut_basis": q["basis"], "lexeme_basis": lbasis(p)})
 
+    dic = dictionary_numbers()
+    lost = sorted({x["lexeme"] for x in W + P if x["lexeme"].startswith("hbo:new-") and x["lexeme"] not in dic})
+    if lost:
+        raise SystemExit(f"{ED}: {len(lost)} minted keys have no dictionary number in shared-ids {DICTIONARY_PIN[0]}: {lost[:5]}")
+    for x in W + P:
+        x["dictionary_number"] = dic.get(x["lexeme"])
     pq.write_table(pa.Table.from_pylist(W), d / "words.parquet", compression="zstd")
     pq.write_table(pa.Table.from_pylist(P), d / "parts.parquet", compression="zstd")
     # split.parquet (v0.2, lexeme-aligner's ask of 2026-12-02): the word table in the bcv-split shape, the verse-number
@@ -386,8 +406,8 @@ def build_edition(out: Path, tag: str, ED: str, code: str, today: str, tanakh: d
             cnt_by_key[p["lexeme"]] += 1
     with open(NEW_KEYS, encoding="utf-8", newline="") as f, open(d / "new_lexemes.tsv", "w", encoding="utf-8") as g:
         rd = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
-        g.write("lexeme\tstrong\tclass\tconsonants\tlemma\tfirst_id\tminted\tparts\n")
-        g.writelines(f"{r['lexeme']}\t{r['strong']}\t{r['class']}\t{r['consonants']}\t{r['lemma']}\t{r['first_id']}\t{r['minted']}\t{cnt_by_key[r['lexeme']]}\n" for r in rd)
+        g.write("lexeme\tstrong\tclass\tconsonants\tlemma\tfirst_id\tminted\tparts\tdictionary_number\n")
+        g.writelines(f"{r['lexeme']}\t{r['strong']}\t{r['class']}\t{r['consonants']}\t{r['lemma']}\t{r['first_id']}\t{r['minted']}\t{cnt_by_key[r['lexeme']]}\t{dic.get(r['lexeme'], '')}\n" for r in rd)
 
     fps, bad_tok, tv, fpv, vtv = text_check(rows, ED)
     with open(d / "fingerprints.tsv", "w", encoding="utf-8") as f:
@@ -462,6 +482,7 @@ def build_edition(out: Path, tag: str, ED: str, code: str, today: str, tanakh: d
              "content_words": sum(w["is_content"] for w in W), "words_basis": dict(collections.Counter(w["basis"] for w in W)), "words_macula": sum(1 for w in W if w["basis"] == "macula"),
              "parts_basis": dict(collections.Counter(p["basis"] for p in l1)),
              "new_keys_in_table": len(rd), "new_keys_added_this_build": n_added, "new_key_groups_used": len(groups),
+             "dictionary_words": len({p["dictionary_number"] for p in l1 if p["dictionary_number"]}),
              "parts_with_new_keys": sum(cnt_by_key.values()), "groups_on_more_than_one_part": sum(1 for v in cnt_by_key.values() if v > 1),
              "words_with_new_key": sum(1 for w in W if (w["lexeme"] or "").startswith("hbo:new-")),
              "words_whose_parts_differ_from_surface": len(letters_differ), "verses_with_other_tokens": len(bad_tok),
@@ -494,6 +515,8 @@ def build(out: Path, tag: str, editions: list[str], allow_dirty: bool):
     first = res[editions[0]]
     build_json = {"dataset": "bcv-commons/hebrew-nt-source", "version": tag, "code": code, "built": today, "editions": editions,
                   "lexemes": {"tanakh": "bcv-commons/tanakh-analysis v0.3 hbo/words.parquet", "sha256": sha(hebrew_nt_lexemes.TANAKH)},
+                  "dictionary_numbers": {"dataset": "bcv-commons/shared-ids", "version": DICTIONARY_PIN[0], "revision": DICTIONARY_PIN[1],
+                                         "file": "numbers/written_forms.tsv", "sha256": DICTIONARY_PIN[2]},
                   "tokenizer_version": first["tokenizer_version"], "text_fp_version": first["text_fp_version"],
                   "bibles_verse_text": first["bibles_verse_text"],
                   "by_edition": {ed: {"inputs": r["inputs"], "stats": r["stats"]} for ed, r in res.items()}}

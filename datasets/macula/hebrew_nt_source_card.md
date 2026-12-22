@@ -52,6 +52,9 @@ One folder per edition, `heb_scg/` and `heb_mod/`, with the same files:
 | `level2_checks.md` | how each level-1 part got its level-2 cut |
 | `build.json`, `validate.py`, `SHA256SUMS` | inputs with hashes, counts; the validator (`python -I validate.py .`: ALL PASS) |
 
+**Changes in v0.7.** One new column, `dictionary_number`, on `words.parquet`, `parts.parquet` and `new_lexemes.tsv`. Every other
+column and every other data file is that of v0.6: no id, cut, lexeme or `strong` changes.
+
 **Changes in v0.6.** Lexemes, and the cut of 207 words; no word, word id or surface changes. The parts v0.5 left open (a Tanakh
 lexeme that does not fit the part's letters) and the 455 lexemes v0.5 gave by rule were read in their verses by a model, Opus 5.5,
 with no Greek in the prompt and no human check (macula/nt_misfit_check.py; text_faults/<edition>_misfit_fixes.tsv; `basis` `rule`).
@@ -134,7 +137,8 @@ title line, which names the version).
 ## Words
 
 `id`, `book`, `chapter`, `verse`, `greek_verses`, `position`, `surface` (pointed, as written), `token` (as the bibles
-tokenizer gives it), `lexeme`, `strong`, `lemma`, `class`, `form`, `person`, `carrier`, `is_content`, `basis`.
+tokenizer gives it), `lexeme`, `strong`, `lemma`, `class`, `form`, `person`, `carrier`, `is_content`, `basis`, `lexeme_basis`,
+`dictionary_number`.
 
 - **The carrying part** is the word's part whose lexeme stands for the word. It is the noun, verb or adjective part if there
   is one, else the first part that is not a conjunction or an article (לָכֶם: the preposition; וְהוּא: the pronoun). Its id
@@ -151,7 +155,7 @@ tokenizer gives it), `lexeme`, `strong`, `lemma`, `class`, `form`, `person`, `ca
 
 `part_id`, `level`, `parent_id`, `word_id`, `n`, `start`, `end`, `text`, `kind` (level 2: `prefix`, `stem`, `ending`,
 `fused`, `whole`), `features` (level 2: MACULA's morph code of an ending), `class`, `lemma`, `lexeme`, `strong`, `carrier`,
-`basis`, `cut_basis`, `lexeme_basis`. The carrying piece at level 2 is the stem of the carrying part.
+`basis`, `cut_basis`, `lexeme_basis`, `dictionary_number`. The carrying piece at level 2 is the stem of the carrying part.
 
 ## Lexemes
 
@@ -174,8 +178,16 @@ tokenizer gives it), `lexeme`, `strong`, `lemma`, `class`, `form`, `person`, `ca
 - One key stands for one written form in one class: the same consonants (vowel points and cantillation left out) and the
   same tagger class give the same key in every verse and in both editions. Inflected forms of one word the rules above do
   not reach still get keys of their own. {heb_scg:groups_on_more_than_one_part} keys stand on more than one part in `heb_scg`.
+- **`dictionary_number`** (from v0.7) puts such written forms together: one number, from 920001, for one dictionary word in both
+  editions, so that the spellings of a name (Pilate has three) share it. `heb_scg` has {heb_scg:dictionary_words} of them, `heb_mod`
+  {heb_mod:dictionary_words}. It is text, like `strong`, and empty where the lexeme is a Strong's number.
+  - Two forms are joined where they mostly stand for the same Greek word and look alike, by rule and with no human check. Forms
+    of a verb that differ inside the word are not joined.
+  - How each form was joined, and which words are names:
+    [shared-ids](https://huggingface.co/datasets/bcv-commons/shared-ids) v0.1, `numbers/`.
+  - `strong` keeps the number of the written form.
 - `new_lexemes.tsv` gives each key with its class, consonants, a lemma, the first word it stands on, the date it was minted
-  and its count here. No key is renumbered or reused. A spelling fix in the lemma never changes a key.
+  its count here and its `dictionary_number` (empty where no part carries the key any more). No key is renumbered or reused. A spelling fix in the lemma never changes a key.
 
 ## The word table this is built on
 

@@ -145,6 +145,11 @@ for ED in EDS:
     check("new_lexemes: keys unique, strong = 900000 + n", len(nk) == len(NK) and all(r["strong"] == str(900000 + int(r["lexeme"][8:])) for r in NK))
     used = {p["lexeme"] for p in P if p["lexeme"].startswith("hbo:new-")}
     check("new_lexemes: every key used is listed", used <= set(nk), str(sorted(used - set(nk))[:5]))
+    if "dictionary_number" in W[0]:   # v0.7
+        dn = {r["lexeme"]: r["dictionary_number"] for r in NK}
+        check("dictionary_number: on words and parts, exactly on minted keys, as new_lexemes.tsv gives it",
+              all(x["dictionary_number"] == (dn[x["lexeme"]] if x["lexeme"].startswith("hbo:new-") else None) for x in W + P))
+        check("dictionary_number: from 920001, never a form number", all(re.fullmatch(r"92\d{4}", x) and x != "920000" for x in dn.values() if x))
     check("new_lexemes: parts counted", sum(int(r["parts"]) for r in NK) == sum(1 for p in l1 if p["lexeme"].startswith("hbo:new-")))
 
     VM = tsv(E / "verse_map.tsv")
