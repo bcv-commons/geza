@@ -44,8 +44,12 @@ def report(words: list, nodes: list) -> dict:
     # what is not named: a part of a clause without a role, a part of another group that is not its head and has no relation
     heads = {(n["id"], n["head"]) for n in nodes}
     parts = [(p, node[p["parent"]], "word" if "lexeme" in p else "group") for p in words + nodes if p["parent"] in node]
-    clause_parts = [p for p, g, _ in parts if g["class"] == 200]
-    out["clause parts without a role"] = (sum(not p["role"] and not _marker(p) for p in clause_parts), len(clause_parts))
+    clause_parts = [(p, g, k) for p, g, k in parts if g["class"] == 200]
+    roles = collections.Counter(g["id"] for p, g, _ in clause_parts if p["role"])
+    # a clause none of whose parts has a role wraps another clause (a joining word, an article or a particle before it): the clause
+    # inside is its head and needs no role (geza and lashon, 2026-12-22)
+    wrapped = lambda p, g, k: not roles[g["id"]] and (_is_head(p, g, k) or p["relation"])
+    out["clause parts without a role"] = (sum(not p["role"] and not _marker(p) and not wrapped(p, g, k) for p, g, k in clause_parts), len(clause_parts))
     group_parts = [p for p, g, k in parts if g["class"] not in (200, 300) and not _is_head(p, g, k)]
     out["group parts (not head) without a relation"] = (sum(not p["relation"] for p in group_parts), len(group_parts))
     out["faults"] = {k: v for k, v in bad.items()}
@@ -54,7 +58,7 @@ def report(words: list, nodes: list) -> dict:
 
 
 def _marker(p) -> bool:
-    return p.get("relation") == 7
+    return p.get("relation") in (3, 7)          # a joining word; an article before a clause
 
 
 def _is_head(p, g, kind) -> bool:

@@ -18,6 +18,11 @@ MARKS = {"person": N.PERSON, "number": N.NUMBER, "gender": N.GENDER, "case": N.C
          "mood": N.MOOD, "degree": N.DEGREE}
 NAMES = {"middlepassive": "middle or passive", "first": "first", "second": "second", "third": "third"}
 PERSONS = {"first": 1, "second": 2, "third": 3}
+_ONE = r"(?:CL|Cl|cl|NP|Np|np|PP|Pp|pp|VP|Vp|Relp|Adjp|AdjP|Advp|ADV|Nump|V)"
+# the source's rules for runs of joined parts ("Peter and John"). At 8423afe such a group has a class of its own (np, vp, pp ...);
+# it is still a run (210) and its parts are joined (4), as when the files gave it no class
+JOINED = re.compile(rf"(?:\d?a?and)?(?:Conj\d+{_ONE}x?|a?\d*{_ONE}(?:(?:and|a)\d?{_ONE}\d?)+|(?P<same>{_ONE})\d+(?P=same)|2(?:Np|Pp)|(?:Np|Relp){{3,}}|RelpRelp"
+                    rf"|(?:Cl|CL){{2,}}\d?|EitherOr\d*{_ONE})")
 NOUNISH = {"noun", "np", "pron", "num", "nump"}
 MARKER = {"conj", "ptcl"}
 WORD_COLUMNS = ("id", "sentence", "parent", "position", "language", "lexeme", "sub", "class", "role", "relation") + tuple(MARKS)
@@ -83,31 +88,39 @@ class Tree:
         parts = [p for p in (self._visit(k, nid, sentence) for k in el if k.tag in ("w", "wg")) if p]
         if not parts:
             return None
-        head, relations, cat, joined = _decide(el.get("class"), el.get("rule") or "", parts)
+        rule = el.get("rule") or ""
+        head, relations, cat, joined = _decide(None if JOINED.fullmatch(rule) and len(parts) > 1 else el.get("class"), rule, parts)
         for p, r in zip(parts, relations):
             (self.words[p["word"]] if "word" in p else self.nodes[p["node"] - 1])["relation"] = r
         hw = parts[head]["head"]
-        cls = 210 if joined else 200 if el.get("class") == "cl" else 150 if el.get("class") == "pp" else 100 + self._class_of(hw)
+        cls = 210 if joined else 200 if el.get("class") == "cl" else 150 if el.get("class") == "pp" else own_class(el.get("class"), parts[head], self._class_of(hw))
         kind = 0
         if cls == 200:          # a wrapper (no part has a role) is the kind of the clause it wraps
             kind = 1 if any(p["role"] in ("v", "vc") for p in parts) else 2 if any(p["role"] for p in parts) else parts[head]["kind"] or 2
         self.cats[nid] = el.get("class") or ""
         if cls == 150:
-            self.fixed.add(nid)
-            row["prep"] = next((p["head"] for p in parts if p["cat"] == "prep"), 0)
+            if el.get("class") == "pp":
+                self.fixed.add(nid)
+            row["prep"] = next((p["head"] for p in parts if p["cat"] == "prep"), 0) or parts[head].get("prep", 0)
         row.update(**{"class": cls}, head=hw, first=min(p["first"] for p in parts), last=max(p["last"] for p in parts), kind=kind)
         return {"node": nid, "cat": cat, "hc": self._class_of(hw), "head": hw, "first": row["first"], "last": row["last"], "role": el.get("role"),
-                "kind": kind}
+                "kind": kind, "gc": cls, "prep": row["prep"]}
 
     def _class_of(self, wid) -> int:
         return self.by_id[wid]["class"]
 
 
-def _decide(cls, rule, parts):
+def own_class(category, head_part, head_word_class) -> int:
+    """The class of a group that is no clause, run or preposition group: 100 + the class of its head word. A group without a category
+    of its own (a joining word or an adverb before a group) has the class of the part it stands on (lashon, 2026-12-22)."""
+    return head_part.get("gc") or 100 + head_word_class if not category else 100 + head_word_class
+
+
+def _decide(cls, rule, parts, wrappers=True):
     """(index of the head, relation of each part, category of the group, whether it is a run of joined parts)."""
     cats = [p["cat"] for p in parts]
     rel = [0] * len(parts)
-    if cls == "cl" and not any(p["role"] for p in parts):
+    if wrappers and cls == "cl" and not any(p["role"] for p in parts):
         cls = None              # a wrapper: a joining word, article or particle before a clause, or clauses side by side
     if cls == "cl":
         order = [i for i, p in enumerate(parts) if p["role"] in ("v", "vc")] or [i for i, p in enumerate(parts) if p["role"] == "p"] \
@@ -138,8 +151,8 @@ def _decide(cls, rule, parts):
             rel = [0 if i == h else 2 for i in range(len(parts))]
             return h, rel, "pp", False
         # the head is the preposition's word, as MACULA has it; the preposition hangs on it (owner 2026-12-22)
-        h = next((i for i, c in enumerate(cats) if c != "prep" and c not in MARKER), 0)
-        rel = [0 if i == h else 9 if c == "prep" else 7 if c in MARKER else 2 for i, c in enumerate(cats)]
+        h = next((i for i, c in enumerate(cats) if c not in ("prep", "det") and c not in MARKER), next((i for i, c in enumerate(cats) if c != "prep"), 0))
+        rel = [0 if i == h else 9 if c == "prep" else 7 if c in MARKER else 3 if c == "det" else 2 for i, c in enumerate(cats)]
         return h, rel, "pp", False
     # a noun group and the smaller groups (vp, adjp, advp, nump)
     if rule == "NPofNP" and len(parts) == 2:

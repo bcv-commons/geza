@@ -84,7 +84,7 @@ def mend(tree, sentences) -> list:
             continue                                    # the parts of a clause have roles, not relations
         c = kind(old)
         if groups[i]["class"] == RUN and not NOT_BUT.search(rule):
-            put(old, "relation", 7 if c in (51, 52) else 0, rule, "no longer the head")
+            put(old, "relation", 7 if c in (51, 52) else 4, rule, "no longer the head")     # the parts of a run stay joined whichever leads
         elif groups[i]["class"] == RUN:
             if c == 31 and old[0] == "w":
                 after = [p for p in parts[i] if min(of(p)) > old[1] and row(p)["relation"] == 4]
@@ -122,9 +122,23 @@ def mend(tree, sentences) -> list:
         g, (h, c) = groups[i], top(i)
         if g["head"] != h:
             put(("g", i), "head", h, tree_rule(tree, g["rule"]), "the source's head" if chosen[i] and h not in of_old(ours, chosen, i, g["head"]) else "follows a part inside it")
-            if 100 < g["class"] < CLAUSE and i not in tree.fixed:
+            if 100 < g["class"] < CLAUSE and i not in tree.fixed and tree.cats.get(i):
                 put(("g", i), "class", 100 + words[h]["class"], tree_rule(tree, g["rule"]), "class of its head")
         g["content"] = c
+
+    def stands_on(i) -> tuple:
+        """(class, kind, preposition) of a group; one without a category of its own has those of the part it stands on"""
+        g = groups[i]
+        part = chosen.get(i)
+        if tree.cats.get(i) or g["class"] in (RUN, 300) or part is None:
+            return g["class"], g["kind"], g.get("prep", 0)
+        return (100 + words[part[1]]["class"], 0, 0) if part[0] == "w" else stands_on(part[1])
+
+    for i, g in groups.items():
+        if not tree.cats.get(i) and g["class"] not in (RUN, 300) and i in chosen:
+            k, kind, prep = stands_on(i)
+            put(("g", i), "class", k, tree_rule(tree, g["rule"]), "class of the part it stands on")
+            g["kind"], g["prep"] = (kind or 2 if k == CLAUSE else 0), (prep if k == 150 else 0)
     for g in groups.values():
         g.setdefault("content", 0), g.setdefault("article", 0), g.setdefault("clause", 0)
     return changes

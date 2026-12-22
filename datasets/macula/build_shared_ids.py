@@ -23,6 +23,7 @@ The number of a dictionary word is never changed or reused: --before reads the l
 from __future__ import annotations
 
 import argparse
+import bisect
 import collections
 import csv
 import json
@@ -180,6 +181,7 @@ class Cuts:
         for r in rows:                                  # parents come before children: the first match is the highest node
             self.span[(r["lo"][:11], r["hi"][:11])].append(r)
         self.t = rows[0]["id"][0]
+        self.rows = rows
         self.own = collections.Counter()
 
     def mint(self, first: str, size: int) -> str:
@@ -261,7 +263,7 @@ def tanakh_tables(out: Path, c: Cuts, fig: dict) -> None:
         node = clause.get((p[1][1:], int(p[2]))) if len(p) == 3 else None
         sp = [c.between(a, b) for a, b in sorted(seg[r["clause"]])]
         claims.append((node, sp[0][0], sum(n for _, n in sp)))
-    rows = [{"clause": r["clause"], "id": i, "id_basis": b} for r, (i, b) in zip(cl, c.settle(claims))]
+    rows = clause_rows = [{"clause": r["clause"], "id": i, "id_basis": b} for r, (i, b) in zip(cl, c.settle(claims))]
     write(out / "groups/tanakh_clauses.parquet", rows)
     fig["clauses"] = dict(collections.Counter(r["id_basis"] for r in rows))
 
@@ -283,6 +285,39 @@ def tanakh_tables(out: Path, c: Cuts, fig: dict) -> None:
         rows.append({"clause": r["clause"], "verb": "1" + w, "role": r["role"], "id": None if why else i, "no_id": why or None})
     write(out / "groups/tanakh_added.parquet", rows)
     fig["added"] = dict(collections.Counter(r["no_id"] or "id" for r in rows))
+    tanakh_tree(out, c, fig, cl, clause_rows, seg)
+
+
+def tanakh_tree(out: Path, c: Cuts, fig: dict, cl: list, clause_rows: list, seg: dict) -> None:
+    """v0.2: the groups of MACULA's simpler (lowfat) trees, as the numbered tree has them. A node of the fuller tree is known by its
+    written parts (a hidden article is no word of the tree)."""
+    from macula.numbered_tree import tree as nt
+    names = list(spine("hbo"))
+    at = {k: i for i, k in enumerate(names)}
+    words, by, roots = {}, collections.defaultdict(list), []
+    for r in reversed(c.rows):                              # children before parents
+        if r["leaf"]:
+            mine = set() if r["how"] == "hidden article" else {int(k) for k in names[at[r["lo"]]:at[r["hi"]] + 1]}
+        else:
+            mine = words.pop(r["id"], set())
+            if mine:
+                by[frozenset(mine)].append((r["id"][1:], r["cat"] or "", r["rule"] or ""))
+        if r["parent"]:
+            words.setdefault(r["parent"], set()).update(mine)
+        else:
+            roots.append(r["id"][1:])
+    by = {k: v[::-1] for k, v in by.items()}                # the outermost first
+    earlier = {}
+    for r, x in zip(cl, clause_rows):
+        if x["id_basis"] == "own":
+            parts = frozenset(int(k) for a, b in seg[r["clause"]] for k in names[bisect.bisect_left(names, a):bisect.bisect_right(names, b + "9")])
+            earlier[(min(parts), len(parts))] = (x["id"][1:], parts)
+    taken = collections.defaultdict(set)
+    for (first, size), n in c.own.items():
+        taken[(int(first), size)] |= set(range(6, 6 + n))
+    rows, basis = nt.table(nt.keyed(nt.raw("tanakh")[0]), by, roots[::-1], earlier, taken, "tanakh")
+    write(out / "groups/tanakh_tree.parquet", rows)
+    fig["tree"] = {"sentences": sum(r["what"] == "sentence" for r in rows), "groups": sum(r["what"] == "group" for r in rows), "id basis": basis}
 
 
 def greek_tables(out: Path, c: Cuts, fig: dict) -> None:
@@ -308,7 +343,7 @@ def greek_tables(out: Path, c: Cuts, fig: dict) -> None:
     taken = collections.defaultdict(set)
     for (first, size), n in c.own.items():
         taken[(int(first), size)] |= set(range(6, 6 + n))
-    rows, basis = nt.table(nt.raw()[0], lines_own, taken)
+    rows, basis = nt.table(nt.keyed(nt.raw("greek")[0]), *nt.node_ids(nt.NODES), lines_own, taken, "greek")
     write(out / "groups/greek_tree.parquet", rows)
     fig["tree"] = {"sentences": sum(r["what"] == "sentence" for r in rows), "groups": sum(r["what"] == "group" for r in rows), "id basis": basis}
 

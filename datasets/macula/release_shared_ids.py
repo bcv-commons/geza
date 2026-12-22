@@ -37,7 +37,8 @@ def main() -> None:
     commit = {k: subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ids.NODES[n], text=True).strip()
               for k, n in (("macula-hebrew", "hbo"), ("macula-greek", "grc"))}
     fig = ids.build(a.out, a.before)
-    extra = set(fig["greek"]["tree"]["id basis"]) - {"macula", "macula, by rule", "own, the clause line's", "own"}
+    extra = set(fig["greek"]["tree"]["id basis"]) - {"macula", "macula, by rule", "own, the clause line's", "own"} | \
+        set(fig["tanakh"]["tree"]["id basis"]) - {"macula", "macula, by rule", "macula, outermost"}
     if extra:
         raise SystemExit(f"an id basis the card does not explain: {extra}")
     (a.out / "figures.json").unlink()
@@ -56,7 +57,9 @@ def main() -> None:
                  "FORMS": n["written forms"], "WORDS": n["dictionary words"], "NAMES": n["kinds"]["name"], "UNSURE": n["kinds"]["unsure"],
                  "BOTH": n["words in both editions"], "PARTS": n["word parts"], "GT_S": g["tree"]["sentences"], "GT_G": g["tree"]["groups"],
                  "GT_M": g["tree"]["id basis"]["macula"] + g["tree"]["sentences"], "GT_R": g["tree"]["id basis"]["macula, by rule"],
-                 "GT_L": g["tree"]["id basis"]["own, the clause line's"], "GT_O": g["tree"]["id basis"]["own"]}.items():
+                 "GT_L": g["tree"]["id basis"]["own, the clause line's"], "GT_O": g["tree"]["id basis"]["own"],
+                 "TT_S": t["tree"]["sentences"], "TT_G": t["tree"]["groups"], "TT_M": t["tree"]["id basis"]["macula"] + t["tree"]["sentences"],
+                 "TT_R": t["tree"]["id basis"]["macula, by rule"], "TT_X": t["tree"]["id basis"]["macula, outermost"]}.items():
         card = card.replace(f"@{k}@", f"{v:,}" if isinstance(v, int) else v)
     assert "@" not in card, [x for x in card.splitlines() if "@" in x][:3]
     (a.out / "README.md").write_text(card)

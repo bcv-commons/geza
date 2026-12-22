@@ -17,6 +17,8 @@ configs:
     data_files: groups/greek_nodes.parquet
   - config_name: greek_tree
     data_files: groups/greek_tree.parquet
+  - config_name: tanakh_tree
+    data_files: groups/tanakh_tree.parquet
   - config_name: hebrew_nt_words
     default: true
     data_files: numbers/hebrew_nt_words.parquet
@@ -29,12 +31,12 @@ One number for one thing, for the Tanakh, the Greek New Testament and two Hebrew
 | | |
 |---|---|
 | Version | @VERSION@, built @DATE@ by geza `datasets/macula/build_shared_ids.py` (geza `@CODE@`) |
-| Trees | Clear-Bible/macula-hebrew `@HEB@`, Clear-Bible/macula-greek `@GRC@` (`nodes` files; from v0.2 the Greek `lowfat` files too) |
+| Trees | Clear-Bible/macula-hebrew `@HEB@`, Clear-Bible/macula-greek `@GRC@` (`nodes` files; from v0.2 the `lowfat` files too) |
 | Licence | CC BY-SA 4.0 (MACULA: CC BY 4.0) |
 
 Made by rules. No person has checked it.
 
-**v0.2** adds `groups/greek_tree.parquet`: the ids of the sentences and groups of the Greek numbered tree. Every table of v0.1 is unchanged, row for row; the build stops if one is not.
+**v0.2** adds `groups/greek_tree.parquet` and `groups/tanakh_tree.parquet`: the ids of the sentences and groups of the numbered trees. Every table of v0.1 is unchanged, row for row; the build stops if one is not.
 
 ## The id
 
@@ -88,28 +90,34 @@ An id is as stable as the tree it comes from. If MACULA corrects a tree, sizes a
 
 **Which node, where several cover the same words:** for a clause part, the highest node whose category is the part's role (`S`, `O`, `PP` and so on), else the highest phrase node. For a clause, the highest clause node. A node that two rows would claim goes to neither; both get an id of our own.
 
-## `groups/greek_tree.parquet` (from v0.2)
+## `groups/greek_tree.parquet`, `groups/tanakh_tree.parquet` (from v0.2)
 
-MACULA Greek has a second, simpler tree (its `lowfat` files), where groups have no id. This table gives one to each of its @GT_S@ sentences and @GT_G@ groups, as the Greek numbered tree has them (geza `datasets/macula/numbered_tree`).
+MACULA has a second, simpler tree for each text (its `lowfat` files), where groups have no id. These tables give one to every sentence and group of the numbered trees built from them (geza `datasets/macula/numbered_tree`).
 
 | Column | |
 |---|---|
 | `what` | `sentence` or `group` |
-| `first`, `last`, `size` | first and last word in the text's order, and the number of words. With `what`, they name one row: no two rows share them (`depth` is 1 throughout and is there for the Hebrew table to come) |
-| `start` | the first word in the tree's order, with which an id begins. It differs from `first` where a word that must stand second in its clause comes first in the tree |
+| `first`, `last`, `size` | first and last word in the text's order, and the number of words (Hebrew: word parts; a hidden article is no word of the tree) |
+| `depth` | the place, from the outermost, among rows with the same `what`, `first`, `last` and `size`. These five name one row |
+| `start` | the first word in the tree's order, with which an id begins. It differs from `first` where the tree puts another word first |
+| `parts` | the size the id says: Greek the number of words; Hebrew as MACULA counts, with hidden articles and a name of several written words as one |
 | `cat`, `rule` | the group's class and rule in the simpler tree |
 | `id` | the shared id |
 | `id_basis` | where the id comes from (below) |
 | `macula_nodes` | how many nodes of the full tree hold exactly these words |
 
-| `id_basis` | Rows | |
-|---|---|---|
-| `macula` | @GT_M@ | the only node of the full tree on these words (a sentence: its root node) |
-| `macula, by rule` | @GT_R@ | of several nodes on these words, the one with the group's rule |
-| `own, the clause line's` | @GT_L@ | no node; a clause line of ours has exactly these words and an id of its own: the same id |
-| `own` | @GT_O@ | no node: `start` + number of words + a level from 6 that no other table uses |
+| `id_basis` | Greek | Tanakh | |
+|---|---|---|---|
+| `macula` | @GT_M@ | @TT_M@ | the only node of the full tree on these words (a sentence: its root node) |
+| `macula, by rule` | @GT_R@ | @TT_R@ | of several nodes on these words, the one with the group's rule |
+| `macula, outermost` | 0 | @TT_X@ | of several nodes, none with the group's rule or class: the outermost |
+| `own, the clause line's` | @GT_L@ | 0 | no node; a clause line of ours has exactly these words and an id of its own: the same id |
+| `own` | @GT_O@ | 0 | no node: `start` + `parts` + a level from 6 that no other table uses |
 
-The groups without a node are a joining word with what it introduces ("and" + clause), and "not" with what it denies. An id of our own is made by MACULA's rule and can be computed again from the table's `start` and `size`; if MACULA gives these groups ids, theirs replace ours.
+- **Greek:** @GT_S@ sentences, @GT_G@ groups. The groups without a node are a joining word with what it introduces ("and" + clause), and "not" with what it denies.
+- **Tanakh:** @TT_S@ sentences (a sentence is a verse, as in MACULA), @TT_G@ groups. Every group has a node. The simpler files wrap most sentences in one more group without class or rule; in the tree that group is the sentence itself.
+
+An id of our own is made by MACULA's rule and can be computed again from the table's `start` and `parts`; if MACULA gives these groups ids, theirs replace ours. The rule was checked on every group with a node: each has a node whose id is `start` + `parts`.
 
 ## `numbers/`
 
