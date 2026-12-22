@@ -1,6 +1,6 @@
 # Overview: the bcv-commons datasets on Hugging Face
 
-All 92 datasets under [huggingface.co/bcv-commons](https://huggingface.co/bcv-commons), grouped by what they are for. Each card on
+All 93 datasets under [huggingface.co/bcv-commons](https://huggingface.co/bcv-commons), grouped by what they are for. Each card on
 Hugging Face is the authority for its columns, sources and licence; this page is the map. State: 2026-12-22.
 
 Conventions across the set:
@@ -49,7 +49,8 @@ All keyed by the clause keys of the two layouts; all built by rule from MACULA a
 | [hebrew-function-parts](https://huggingface.co/datasets/bcv-commons/hebrew-function-parts) | v0.3 | CC BY-SA 4.0 | Every conjunction, preposition, pronoun, article and other function part of the Tanakh and the two Hebrew NTs: its clause, its level, its role and what it hangs on |
 | [inclusive-we](https://huggingface.co/datasets/bcv-commons/inclusive-we) | v0.2 | CC BY-SA 4.0 | Whether each "we" includes the person spoken to, with the value recounted without any one language that voted |
 | [referent-counts](https://huggingface.co/datasets/bcv-commons/referent-counts) | v0.3 | CC BY-SA 4.0 | How many each referent is in the Greek NT and the Tanakh (1, 2, 3, a number, few, many), with why |
-| [shared-ids](https://huggingface.co/datasets/bcv-commons/shared-ids) | v0.2 | CC BY-SA 4.0 | One id per word, word part, group, clause and clause part of the source texts (from v0.2 also the groups of the numbered trees), and numbers for words outside the lexicon |
+| [shared-ids](https://huggingface.co/datasets/bcv-commons/shared-ids) | v0.3 | CC BY-SA 4.0 | One id per word, word part, group, clause and clause part of the source texts (from v0.2 also the groups of the numbered trees), and numbers for words outside the lexicon |
+| [numbered-trees](https://huggingface.co/datasets/bcv-commons/numbered-trees) | v0.1 | CC BY 4.0 | The Greek NT and the Tanakh as trees of numbers on the shared ids: every word and word group, what it hangs on and the word it stands on, from MACULA alone; no word of the text or of any other language, names of the numbers in a file of their own |
 | [entity-mentions](https://huggingface.co/datasets/bcv-commons/entity-mentions) | v0.5 | CC BY-SA 4.0 | Which person, place, group, deity, object, plant or animal each Tanakh and Greek NT word refers to (names, pronouns, implied subjects), from ACAI and MACULA's reference chain side by side; 5,243 entities with kinship |
 | [addressees](https://huggingface.co/datasets/bcv-commons/addressees) | v0.10 | CC BY-SA 4.0 | Who each quotation is spoken to where the text shows it, how that was found, and the speaker-to-hearer relation |
 
