@@ -33,6 +33,7 @@ RELATION = {
     7: ("joining word on its group", "cc mark"),            # added 2026-12-18
     8: ("object mark on its group", "case"),                # added 2026-12-19, Hebrew and Aramaic
     9: ("preposition on its group", "case"),                # added 2026-12-22 (geza): the head of a preposition group is the noun
+    10: ("further word of a name", "flat"),                 # added 2026-12-22 (geza): a name of several written words is one group
 }
 
 CLAUSE_KIND = {1: ("with verb", ""), 2: ("without verb", "")}

@@ -116,7 +116,7 @@ def own_class(category, head_part, head_word_class) -> int:
     return head_part.get("gc") or 100 + head_word_class if not category else 100 + head_word_class
 
 
-def _decide(cls, rule, parts, wrappers=True):
+def _decide(cls, rule, parts, wrappers=True, text_first=False):
     """(index of the head, relation of each part, category of the group, whether it is a run of joined parts)."""
     cats = [p["cat"] for p in parts]
     rel = [0] * len(parts)
@@ -142,9 +142,11 @@ def _decide(cls, rule, parts, wrappers=True):
             return (marks or dets or [0])[0], rel, cats[0], False
         if len(rest) == 1:
             return rest[0], rel, cats[rest[0]], False
-        for i in rest[1:]:
-            rel[i] = 4
-        return rest[0], rel, cats[rest[0]], True
+        lead = min(rest, key=lambda i: parts[i]["first"]) if text_first else rest[0]     # Hebrew: the first in the text leads a run
+        for i in rest:
+            if i != lead:
+                rel[i] = 4
+        return lead, rel, cats[lead], True
     if cls == "pp":
         if rule == "AdvPp":
             h = next((i for i, c in enumerate(cats) if c == "pp"), 0)

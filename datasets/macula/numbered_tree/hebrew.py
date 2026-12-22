@@ -32,8 +32,8 @@ NODE_COLUMNS = greek.NODE_COLUMNS + ("article",)
 
 
 def _kids(el) -> list:
-    """the words and groups of a group; a `c` (a name of several written words) is no group: its words stand in its place"""
-    return [x for k in el for x in (_kids(k) if k.tag == "c" else [k] if k.tag in ("w", "wg") else [])]
+    """the words and groups of a group; a `c` is a name of several written words"""
+    return [k for k in el if k.tag in ("w", "wg", "c")]
 
 
 def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
@@ -59,6 +59,23 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
         t.by_id[wid] = t.words[-1]
         return {"word": len(t.words) - 1, "cat": CAT.get(kind, kind or "ptcl"), "hc": c, "head": wid, "first": wid, "last": wid, "role": r, "om": kind == "om"}
 
+    def name(el, parent, sentence, r):
+        """A name of several written words (MACULA's `c`; one leaf of its fuller tree): a group of its own. The first word leads,
+        the others hang on the group as further words of the name (relation 10)."""
+        nid = len(t.nodes) + 1
+        row = dict(id=nid, sentence=sentence, parent=parent, **{"class": 0}, role=ROLE.get(r, 0), relation=0, head=0, first=0, last=0, kind=0, rule=0, prep=0, article=0)
+        t.nodes.append(row)
+        ws = [word(w, nid, sentence, "") for w in el.iter("w")]
+        for p in ws[1:]:
+            t.words[p["word"]]["relation"] = 10
+        hw, k = ws[0]["head"], 100 + ws[0]["hc"]
+        row.update(**{"class": k}, head=hw, first=min(p["first"] for p in ws), last=max(p["last"] for p in ws))
+        t.cats[nid], t.starts[nid], t.sizes[nid] = "name", hw, 1
+        t.names += 1
+        return {"node": nid, "cat": ws[0]["cat"], "hc": ws[0]["hc"], "head": hw, "first": row["first"], "last": row["last"], "role": r, "kind": 0, "gc": k, "prep": 0}
+
+    visit = lambda k, *a: (word if k.tag == "w" else name if k.tag == "c" else group)(k, *a)
+
     def group(el, parent, sentence, r, top=False):
         """top: the group is the sentence itself (the files wrap every sentence in one group without class or rule): its parts are the sentence's"""
         if not any(w.get(XML_ID)[1:].isdigit() for w in el.iter("w")):      # a group of a hidden article alone: no group here
@@ -83,12 +100,12 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
         t.sizes[nid] = sum(1 for _ in el.iter("w")) - sum(len(list(c.iter("w"))) - 1 for c in el.iter("c"))     # as MACULA counts: a name of several words is one
         said = [IN_RULE.get(x.upper(), "") for x in re.sub(r"2(CL|Cl|cl)$", "", rule).split("-")]
         told = said if c == "cl" and len(said) == len(own) and all(said) else [""] * len(own)
-        parts = [(word if k.tag == "w" else group)(k, nid, sentence, k.get("role") or r2) for k, r2 in zip(own, told)]
+        parts = [visit(k, nid, sentence, k.get("role") or r2) for k, r2 in zip(own, told)]
         if c == "cl" and not any(told):
             for p in parts:
                 if p["cat"] == "verb" and "word" in p and not any(q["role"] == "v" for q in parts):
                     p["role"], t.words[p["word"]]["role"] = "v", 1
-        head, relations, cat, joined = greek._decide(None if c == "conj" or JOINED.fullmatch(rule) and len(parts) > 1 else c, rule, parts, wrappers=False)
+        head, relations, cat, joined = greek._decide(None if c == "conj" or JOINED.fullmatch(rule) and len(parts) > 1 else c, rule, parts, wrappers=False, text_first=True)
         if rule == "QuanNP" and len(parts) == 2:           # "all the land": the noun leads, as the source has it and as with a number
             head, relations, cat, joined = 1, [2, 0], c, False
         relations = [8 if x and p.get("om") else x for p, x in zip(parts, relations)]
@@ -100,7 +117,10 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
         led = [i for i, k in enumerate(own) if k.tag == "wg" and k.get("head") == "true"]
         if len(led) == 1 and len(own) > 1:
             t.agree[rule, led[0] == head] += 1
-        k = 210 if joined else 200 if c == "cl" else 150 if c == "pp" else greek.own_class(el.get("class"), parts[head], t.by_id[hw]["class"])
+            t.named["agree" if led[0] == head else "our head is a word" if "word" in parts[head] else "another group"] += 1
+            if led[0] != head and "word" not in parts[head]:
+                t.other[rule, joined] += 1
+        k = 210 if joined else 200 if c == "cl" else 150 if c == "pp" else greek.own_class(None if c == "conj" else el.get("class"), parts[head], t.by_id[hw]["class"])
         t.cats[nid] = el.get("class") or ""
         if k == 150:
             row["prep"] = next((p["head"] for p in parts if p["cat"] == "prep"), 0) or parts[head].get("prep", 0)
@@ -113,7 +133,7 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
         return {"node": nid, "cat": cat, "hc": t.by_id[hw]["class"], "head": hw, "first": row["first"], "last": row["last"], "role": r, "kind": row["kind"],
                 "gc": k, "prep": row["prep"]}
 
-    t.sizes, t.dropped, t.merged = {}, 0, 0
+    t.sizes, t.dropped, t.merged, t.names, t.named, t.other = {}, 0, 0, 0, collections.Counter(), collections.Counter()
     for f in sorted(Path(folder).glob(files)):
         root = ET.parse(f).getroot()
         for c in root.iter("c"):                            # a name of several written words: each word has the name's number
@@ -129,7 +149,7 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
             if len(kids) == 1 and kids[0].tag == "wg" and not kids[0].get("class") and not kids[0].get("rule"):
                 group(kids[0], 0, sid, "", top=True)
                 continue
-            parts = [(word if k.tag == "w" else group)(k, sid, sid, k.get("role") or "") for k in kids]
+            parts = [visit(k, sid, sid, k.get("role") or "") for k in kids]
             t.nodes[sid - 1].update(head=parts[0]["head"], first=min(p["first"] for p in parts), last=max(p["last"] for p in parts))
     for n, w in enumerate(sorted(t.words, key=lambda w: w["id"]), 1):          # a part's id is its place in the text
         w["position"] = n

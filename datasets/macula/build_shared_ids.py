@@ -298,6 +298,8 @@ def tanakh_tree(out: Path, c: Cuts, fig: dict, cl: list, clause_rows: list, seg:
     for r in reversed(c.rows):                              # children before parents
         if r["leaf"]:
             mine = set() if r["how"] == "hidden article" else {int(k) for k in names[at[r["lo"]]:at[r["hi"]] + 1]}
+            if len(mine) > 1:                               # a name of several written words: one leaf, a group of the tree
+                by[frozenset(mine)].append((r["id"][1:], "name", ""))
         else:
             mine = words.pop(r["id"], set())
             if mine:

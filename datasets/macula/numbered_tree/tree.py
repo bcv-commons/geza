@@ -133,7 +133,8 @@ def table(rows: list, by: dict, roots: list, earlier: dict, taken: dict, text: s
     for r in rows:
         if r["what"] == "sentence":
             continue
-        every = by.get(r["words"], [])
+        # a name of several written words is one leaf of the fuller tree: its group takes that leaf's id, and no other group does
+        every = [c for c in by.get(r["words"], []) if (c[1] == "name") == (r["cat"] == "name")]
         cand = [c for c in every if c[0] not in used]
         cat = CAT.get(r["cat"], r["cat"])
         pick = next((c for c in cand if r["rule"] and c[2] == r["rule"]), None) or next((c for c in cand if cat and c[1] == cat), None) or (cand[0] if cand else None)
@@ -213,7 +214,8 @@ def build(out: Path, shared: Path, text: str = "greek"):
         meta["cells changed by the fuller files"] = len(changes)
     else:
         agree = hebrew.against_source(tree)
-        meta.update({"articles hidden in a preposition (no word here)": tree.hidden, "sentences whose one group without class or rule is the sentence itself": tree.merged,
+        meta.update({"articles hidden in a preposition (no word here)": tree.hidden, "names of several written words (a group each)": tree.names,
+                     "the source's head mark against ours": dict(tree.named), "sentences whose one group without class or rule is the sentence itself": tree.merged,
                      "heads as the source names them": [sum(a for a, _ in agree.values()), sum(b for _, b in agree.values())]})
     (out / "build.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
     return meta
