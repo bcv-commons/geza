@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: MIT
+"""Numbers for the tables and the fields themselves, so that no file of a tree needs a word of any language (owner 2026-12-22).
+
+Three kinds of numbers: a TABLE has a number, a FIELD (a column of a file) has a number, a value has a number (numbers.py). Numbers are never reused and
+never renumbered; new ones are only added. Names are a layer beside them: names(language) gives rows (kind, table, number, name), English from this file and
+numbers.py, any other language from a names file that translates the English one and changes no number.
+
+A field's kind: a table number (its values come from that table), or ID (the number of a word, group or rule), COUNT, or OTHER."""
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+from . import numbers
+
+TABLE = {1: "language", 2: "word class", 3: "group class", 4: "role", 5: "relation", 6: "clause kind", 7: "clause type", 8: "person", 9: "number", 10: "gender",
+         11: "case", 12: "tense", 13: "voice", 14: "mood", 15: "degree", 16: "state", 17: "stem"}
+ID, COUNT, OTHER = -1, -2, -3
+KIND = {ID: "the number of a word, a group or a rule", COUNT: "a count or a place", OTHER: "other"}
+
+# field number: (English name, kind, what it is)
+FIELD = {
+    1: ("id", ID, "the number of this word or group"), 2: ("sentence", ID, "the sentence it stands in"), 3: ("parent", ID, "the group it hangs on"),
+    4: ("position", COUNT, "its place in the sentence"), 5: ("language", 1, ""), 6: ("lexeme", ID, "the number of the dictionary word"),
+    7: ("sub", COUNT, "the letter after a dictionary number: none 0, a 1, b 2 ..."), 8: ("class", 2, "word class; for a group: group class (table 3)"),
+    9: ("role", 4, "its part in the clause"), 10: ("relation", 5, "its tie inside a group"), 11: ("person", 8, ""), 12: ("number", 9, ""), 13: ("gender", 10, ""),
+    14: ("case", 11, ""), 15: ("tense", 12, ""), 16: ("voice", 13, ""), 17: ("mood", 14, ""), 18: ("degree", 15, ""), 19: ("state", 16, ""), 20: ("stem", 17, ""),
+    21: ("force", OTHER, "the clause's force, as the source numbers it"), 22: ("head", ID, "the word a group stands on"), 23: ("first", ID, "its first word"),
+    24: ("last", ID, "its last word"), 25: ("kind", 6, "clause kind"), 26: ("rule", ID, "the source's rule that made the group (rules file)"),
+    27: ("content", ID, "the word that carries the group's meaning"), 28: ("article", COUNT, "1: the group has an article"), 29: ("clause", 7, "clause type"),
+    30: ("prep", ID, "the preposition of a preposition group"),         # added 2026-12-22 (geza)
+}
+GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3
+BY_NAME = {name: k for k, (name, _, _) in FIELD.items()}
+
+
+def names(language: str = "en", file: Path | None = None) -> list:
+    """Rows (kind, table, number, name): kind "table", "field" or "value"; table 0 for the first two. Another language: from its names file; a number it lacks
+    falls back to English with a mark, so that nothing is ever shown without a name."""
+    rows = [("table", 0, k, name) for k, name in sorted(TABLE.items())] + [("field", 0, k, name) for k, (name, _, _) in sorted(FIELD.items())]
+    rows += [("value", t, k, name) for t, title in sorted(TABLE.items()) for k, (name, _) in sorted(numbers.TABLES[title].items())]
+    if language == "en":
+        return rows
+    with open(file, encoding="utf-8", newline="") as f:
+        other = {(r["kind"], int(r["table"]), int(r["number"])): r["name"] for r in csv.DictReader(f, delimiter="\t")}
+    return [(kind, t, k, other.get((kind, t, k)) or f"{name} [en]") for kind, t, k, name in rows]
+
+
+def missing(file: Path) -> list:
+    """The numbers a names file of another language does not cover."""
+    return [r[:3] for r in names("x", file) if r[3].endswith(" [en]")]
+
+
+def write_names(path: Path, language: str = "en", file: Path | None = None) -> None:
+    with open(path, "x", encoding="utf-8") as f:
+        f.write("kind\ttable\tnumber\tname\n")
+        f.writelines(f"{kind}\t{t}\t{k}\t{name}\n" for kind, t, k, name in names(language, file))
+
+
+def to_numbers(header: list) -> list:
+    """A header of English field names as field numbers; a name without a number is an error (it gets a number here first)."""
+    return [str(BY_NAME[h]) for h in header]
+
+
+def numbered(src: Path, dst: Path) -> None:
+    """A copy of a table whose first row holds field numbers in place of English names."""
+    with open(src, encoding="utf-8") as f, open(dst, "x", encoding="utf-8") as g:
+        g.write("\t".join(to_numbers(next(f).rstrip("\n").split("\t"))) + "\n")
+        g.writelines(f)
+
+
+def view(src: Path, language: str = "en", file: Path | None = None, rows: int = 20, groups: bool | None = None) -> str:
+    """The first rows of a table for a person: field names and value names in the chosen language. The header may hold numbers or English names."""
+    said = {(kind, t, k): name for kind, t, k, name in names(language, file)}
+    groups = "group" in src.name if groups is None else groups
+    with open(src, encoding="utf-8") as f:
+        head = next(f).rstrip("\n").split("\t")
+        fields = [int(h) if h.isdigit() else BY_NAME[h] for h in head]
+        out = ["\t".join(said["field", 0, k] for k in fields)]
+        for n, line in enumerate(f):
+            if n >= rows:
+                break
+            cells = []
+            for k, v in zip(fields, line.rstrip("\n").split("\t")):
+                t = (GROUP_FIELDS.get(k) if groups else None) or FIELD[k][1]
+                cells.append(said.get(("value", t, int(v)), v) if t > 0 and v != "0" else ("-" if t > 0 else v))
+            out.append("\t".join(cells))
+    return "\n".join(out)
