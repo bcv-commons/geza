@@ -4,29 +4,33 @@ language:
   - hbo
   - arc
   - grc
-pretty_name: Layers on the numbered trees (clause parts and clause mood)
+pretty_name: Layers on the numbered trees (clause mood, how many a word refers to)
 tags:
   - bible
   - hebrew
   - greek
   - syntax
 configs:
-  - config_name: greek_nt_clause_parts
+  - config_name: greek_nt_clause_mood
     default: true
-    data_files: greek-nt/clause_parts.parquet
-  - config_name: greek_nt_clauses
-    data_files: greek-nt/clauses.parquet
-  - config_name: tanakh_clause_parts
-    data_files: tanakh/clause_parts.parquet
-  - config_name: tanakh_clauses
-    data_files: tanakh/clauses.parquet
+    data_files: greek-nt/clause_mood.parquet
+  - config_name: greek_nt_counts
+    data_files: greek-nt/counts.parquet
+  - config_name: greek_nt_counted_from
+    data_files: greek-nt/counted_from.parquet
+  - config_name: tanakh_clause_mood
+    data_files: tanakh/clause_mood.parquet
+  - config_name: tanakh_counts
+    data_files: tanakh/counts.parquet
+  - config_name: tanakh_counted_from
+    data_files: tanakh/counted_from.parquet
 ---
 
 # Layers on the numbered trees
 
-What our own layers add to the numbered trees of the Greek New Testament and the Tanakh (bcv-commons/numbered-trees), as rows of numbers on the same ids. This first version has the parts of each clause (subject, object, circumstance ...) with their head word and preposition, and the mood of each clause.
+What our own layers add to the numbered trees of the Greek New Testament and the Tanakh (bcv-commons/numbered-trees), as rows of numbers on the trees' own ids. This version has the mood of a clause (statement, command, question ...) and how many a word refers to (one, two, twelve, a few, many).
 
-The trees hold only what MACULA gives and are CC BY. These layers come from our share-alike datasets, so they are a dataset of their own.
+The trees hold only what MACULA gives and are CC BY. These layers come from our share-alike datasets, so they are a dataset of their own. What the tree already says (a part's role, head, preposition, clause) is not repeated here.
 
 | | |
 |---|---|
@@ -39,67 +43,53 @@ Made by rules. No person has checked it.
 
 ## Files
 
-| File | Rows | |
-|---|---|---|
-| `greek-nt/clause_parts.parquet` | @G_P@ | one row per part of a clause |
-| `greek-nt/clauses.parquet` | @G_C@ | one row per clause line (a clause, or a stretch of one where another clause cuts in) |
-| `tanakh/clause_parts.parquet` | @T_P@ | one row per part of a clause |
-| `tanakh/clauses.parquet` | @T_C@ | one row per clause |
-| `numbers/numbers.tsv`, `numbers/fields.tsv`, `numbers/names.en.tsv` | | the numbers, as in numbered-trees, with those added here |
+| File | Greek NT (`greek-nt/`) | Tanakh (`tanakh/`) | One row per |
+|---|---|---|---|
+| `clause_mood.parquet` | @G_M@ | @T_M@ | clause of the tree with a mood |
+| `counts.parquet` | @G_ROWS@ | @T_ROWS@ | word with a count |
+| `counted_from.parquet` | @G_FROM@ | @T_FROM@ | word a count was followed from |
 
-All columns are whole numbers; a column's name is its field number; `0` means "none". Words are the trees' words (Tanakh: word parts).
+`numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees with those added here. English is only in `names.en.tsv`.
 
-## The fields
+All columns are whole numbers; a column's name is its field number; `0` means "none". Field 1 is always an id of the tree: join it to field 1 of the tree's `groups` (clause mood) or `words` (counts).
 
-**Clause parts**
+## Clause mood
 
 | Field | Name | |
 |---|---|---|
-| 1 | id | the shared id of the clause part |
-| 31 | of clause | the clause it belongs to (field 1 of `clauses`) |
-| 32 | ord | its place among the parts of its clause, from 1 |
-| 9 | role | table 4: verb 1, subject 2, object 3, second object 4, receiver 5, predicate without verb 6, circumstance 7 |
-| 22 | head | the word it stands on. A part with a preposition stands on the noun |
-| 23, 24 | first, last | its first and last word in the text |
-| 30 | prep | its preposition, where it has one |
-| 8 | class | the word class of the head (table 2), as the tree has it |
-| 34 | tree | the word or group of the tree that has exactly these words |
-
-**Clauses**
-
-| Field | Name | |
-|---|---|---|
-| 1 | id | the shared id of the clause (Greek: of the clause line) |
-| 23, 24 | first, last | its first and last word |
+| 1 | id | the clause of the tree (a group of class 200) |
 | 33 | clause mood | table 18: declarative 1, directive 2, interrogative 3, conditional 4, irrealis 5 |
-| 34 | tree | the group of the tree that has exactly these words |
+| 31 | of clause | the clause of our own tables the value is read from (a shared id; Greek: a clause line) |
 
-Fields 31 to 34 and table 18 are new with this dataset. Numbers are never changed or used again.
+- **How our clause finds the tree's.** Our clause is the clause of the tree in which its verb or predicate stands; without one, the clause of the tree that has most of its words. So a clause of the tree inside ours (a participle's, an infinitive's) gets no row, and it should not be read as having its parent's mood.
+- **Coverage.** The Greek tree has @G_CL@ clauses, @G_M@ with a row; the Tanakh tree @T_CL@, @T_M@ with a row. The others are clauses inside one of ours, or clauses of ours without a value (Greek @G_M0@, Tanakh @T_M0@ clauses of the tree).
+- **Left out:** clauses of the tree in which two of our clauses with different moods meet (Greek @G_M2@, Tanakh @T_M2@).
+- **Directive** (a command, wish or request): Greek @G_DIR@ clauses, Tanakh @T_DIR@.
+- The Tanakh value is clause-extras' as tanakh-clause-scheme carries it, which leaves most irrealis clauses without a value.
 
-## How it meets the tree
+## How many a word refers to
 
-- **A clause part's id is not a tree id.** MACULA's fuller tree has a node of its own for "the subject of this clause" above the noun group; the numbered trees fold that node into the group and keep the role on it. The part's id is that node's; field 34 gives the tree's group or word with the same words.
-- **Clause parts with a place in the tree:** Greek @G_PT@ of @G_P@, Tanakh @T_PT@ of @T_P@. The others (@G_PN@ and @T_PN@) have words that no single group of the tree holds: a part split by other words, or a cut our clause tables make differently.
-- **Clauses with a group of the tree:** Greek @G_CT@ of @G_C@ lines; @G_CN@ are lines of our own layout (a clause cut where another clause or a quotation starts). Tanakh @T_CT@ of @T_C@; @T_CN@ are clauses of our own.
-- **The role here and the role in the tree** (field 9 there) are two readings: the tree's is MACULA's own mark on the group, this one is our clause tables'. Of the parts with a place in the tree:
-
-| | Greek | Tanakh |
+| Field | Name | |
 |---|---|---|
-| the tree has the same role there | @G_R_SAME@ | @T_R_SAME@ |
-| the tree has no role there (it sits on another group with the same words, or MACULA marks none) | @G_R_NONE@ | @T_R_NONE@ |
-| the tree has another role | @G_R_OTHER@ | @T_R_OTHER@ |
-| the tree has the same head word | @G_H_SAME@ | @T_H_SAME@ |
-| the tree has another head word | @G_H_OTHER@ | @T_H_OTHER@ |
+| 1 | id | the word of the tree (Tanakh: the word part the word stands on) |
+| 9 | role | `0`: the count is of what this word names. `2`: this word is a verb and the count is of its subject. `3`: of its object |
+| 36 | count kind | table 19: a number 1, a few 2, many 3, a range 4. Read this first |
+| 35 | how many | the number (kind 1; `0` is "no one"), or the least of a range (kind 4) |
+| 39 | at most | the most of a range (kind 4) |
+| 37 | count basis | table 20: singular 1, numeral 2, quantifier 3, coordination 4, group 5, tracked 6, collective 7, negative 8, dual 9, majesty 10 |
 
-## What to know before using it
+`counted_from` (fields 1, 9, 38): for a count that was followed from other words ("they" after "two of his disciples"), the words it was followed from, one row each.
 
-- **Greek clause parts** are those of argument-roles, with the verb added from clause-columns: @G_PREP@ have a preposition. A phrase with a preposition has role 7 (circumstance).
-- **Tanakh clause parts** are those of tanakh-clause-scheme. Their words are the words of MACULA's node; for @T_OWN@ parts with an id of our own, the words from the first to the last word.
-- **The Tanakh head** is given as a word part: of the head word's parts, the first that is not an article, preposition, joining word or particle.
-- **The Tanakh preposition** is found by its dictionary number among the part's words: @T_PREP@ found, @T_NOPREP@ named by the source table but not found as a word part of its own.
-- **Mood** is clause-extras' value; for the Tanakh as tanakh-clause-scheme carries it, which leaves most irrealis clauses without a value. Directive: Greek @G_DIR@ clauses, Tanakh @T_DIR@. Without a value: Greek @G_NOMOOD@, Tanakh @T_NOMOOD@.
-- Not in this version: clause force, time and aspect, referents and counts, speech. They are in their own datasets on other keys; ask for the ones you need on these ids.
+- **No row means not known.** A plain plural with nothing more said has no row, so "few" or "many" is never a guess.
+- **Rows on verbs** (role 2 and 3) are there so that a verb's parts can be tested directly: Greek @G_VS@ verbs with their subject's count and @G_VO@ with their object's, Tanakh @T_VS@ and @T_VO@. Where the subject is only in the verb's ending, this is the only place its count is. Where the subject is a word, the same count is also on that word (role 0).
+- **Rows on the words themselves:** Greek @G_OWN@, Tanakh @T_OWN@. Most rows, those on verbs included, are grammatical singulars (basis 1: Greek @G_ONE@, Tanakh @T_ONE@). "Many": Greek @G_MANY@, Tanakh @T_MANY@; "a few": @G_FEW@ and @T_FEW@; a range ("two or three"): @G_RANGE@ and @T_RANGE@.
+- The rules behind each basis are in the card of bcv-commons/referent-counts. lashon's check of the Greek rules read 93 of 100 right before six rules were mended; the Tanakh rules have had no such check.
+- A Tanakh word that is two clause parts at once (a word with a pronoun ending) has one row; the count is of the word.
+
+## Not in this version
+
+The links from a Tanakh word to the word of the old Greek translation, the two Hebrew New Testaments, clause force, time and aspect, reference status, speech. They are in datasets of their own on other keys.
 
 ## Licence and credit
 
-CC BY-SA 4.0. Built from bcv-commons' argument-roles, clause-columns, clause-extras, tanakh-clause-scheme and greek-nt-clause-layout (see their cards for sources), on MACULA Greek and MACULA Hebrew (Clear Bible, CC BY 4.0).
+CC BY-SA 4.0. Built from bcv-commons' referent-counts, clause-extras, tanakh-clause-scheme and greek-nt-clause-layout (see their cards for sources), on MACULA Greek and MACULA Hebrew (Clear Bible, CC BY 4.0).

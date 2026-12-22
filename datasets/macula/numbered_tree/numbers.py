@@ -60,10 +60,15 @@ STEM = {k: (name, "") for k, name in enumerate(("qal", "niphal", "piel", "pual",
 
 # The mood of a whole clause, for the layers beside the trees (added 2026-12-22, geza)
 CLAUSE_MOOD = {1: ("declarative", ""), 2: ("directive", ""), 3: ("interrogative", ""), 4: ("conditional", ""), 5: ("irrealis", "")}
+# How many a word refers to (bcv-commons/referent-counts), added 2026-12-22 (geza)
+COUNT_KIND = {1: ("a number", ""), 2: ("a few", ""), 3: ("many", ""), 4: ("a range", "")}
+COUNT_BASIS = {1: ("singular", ""), 2: ("numeral", ""), 3: ("quantifier", ""), 4: ("coordination", ""), 5: ("group", ""), 6: ("tracked", ""), 7: ("collective", ""),
+               8: ("negative", ""), 9: ("dual", ""), 10: ("majesty", "")}
 
 TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_CLASS, "role": ROLE, "relation": RELATION,
           "clause kind": CLAUSE_KIND, "clause type": CLAUSE_TYPE, "person": PERSON, "number": NUMBER, "gender": GENDER, "case": CASE, "tense": TENSE,
-          "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD}
+          "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD,
+          "count kind": COUNT_KIND, "count basis": COUNT_BASIS}
 
 
 def number(table: dict, name) -> int:

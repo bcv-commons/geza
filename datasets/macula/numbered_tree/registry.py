@@ -15,7 +15,7 @@ from . import numbers
 
 TABLE = {1: "language", 2: "word class", 3: "group class", 4: "role", 5: "relation", 6: "clause kind", 7: "clause type", 8: "person", 9: "number", 10: "gender",
          11: "case", 12: "tense", 13: "voice", 14: "mood", 15: "degree", 16: "state", 17: "stem",
-         18: "clause mood"}          # 18 added 2026-12-22 (geza), for the layers beside the trees
+         18: "clause mood", 19: "count kind", 20: "count basis"}          # 18 to 20 added 2026-12-22 (geza), for the layers beside the trees
 ID, COUNT, OTHER = -1, -2, -3
 KIND = {ID: "the number of a word, a group or a rule", COUNT: "a count or a place", OTHER: "other"}
 
@@ -30,9 +30,12 @@ FIELD = {
     24: ("last", ID, "its last word"), 25: ("kind", 6, "clause kind"), 26: ("rule", ID, "the source's rule that made the group (rules file)"),
     27: ("content", ID, "the word that carries the group's meaning"), 28: ("article", COUNT, "1: the group has an article"), 29: ("clause", 7, "clause type"),
     30: ("prep", ID, "the preposition of a preposition group"),         # added 2026-12-22 (geza)
-    # 31 to 34: the layers beside the trees (clause parts and clauses of our own tables), added 2026-12-22 (geza)
-    31: ("of clause", ID, "the clause a clause part belongs to"), 32: ("ord", COUNT, "its place among the parts of its clause"),
+    # 31 to 39: the layers beside the trees, added 2026-12-22 (geza); 31, 32 and 34 are for clause parts of our own tables
+    31: ("of clause", ID, "the clause of our own clause tables that a row belongs to or is read from"), 32: ("ord", COUNT, "its place among the parts of its clause"),
     33: ("clause mood", 18, ""), 34: ("tree", ID, "the word or group of the tree that has exactly these words"),
+    35: ("how many", COUNT, "how many a word refers to: the number itself (read field 36 first)"), 36: ("count kind", 19, ""), 37: ("count basis", 20, ""),
+    38: ("counted from", ID, "a word whose referents were counted for this one"),
+    39: ("at most", COUNT, "how many at most, where a range is said (field 35 has the least)"),
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3
 BY_NAME = {name: k for k, (name, _, _) in FIELD.items()}
