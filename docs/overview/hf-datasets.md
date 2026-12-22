@@ -43,6 +43,7 @@ All keyed by the clause keys of the two layouts; all built by rule from MACULA a
 | [noun-relations](https://huggingface.co/datasets/bcv-commons/noun-relations) | v0.1 | CC BY-SA 4.0 | The relation of each noun joined to a noun (construct, suffix, genitive): kin, part, member, ruler, material, origin, possessor … with the dependent's animacy |
 | [inclusive-we](https://huggingface.co/datasets/bcv-commons/inclusive-we) | v0.1 | CC BY-SA 4.0 | Whether each "we" includes the person spoken to |
 | [referent-counts](https://huggingface.co/datasets/bcv-commons/referent-counts) | v0.3 | CC BY-SA 4.0 | How many each referent is in the Greek NT and the Tanakh (1, 2, 3, a number, few, many), with why |
+| [shared-ids](https://huggingface.co/datasets/bcv-commons/shared-ids) | v0.1 | CC BY-SA 4.0 | One id per word, word part, clause and clause part of the source texts, and numbers for words outside the lexicon |
 | [entity-mentions](https://huggingface.co/datasets/bcv-commons/entity-mentions) | v0.1 | CC BY-SA 4.0 | Which person, place, group, deity, object, plant or animal each Tanakh and Greek NT word refers to (names, pronouns, implied subjects), from ACAI and MACULA's reference chain side by side; 5,243 entities with kinship |
 | [addressees](https://huggingface.co/datasets/bcv-commons/addressees) | v0.1 | CC BY-SA 4.0 | Who each quotation is spoken to where the text shows it, how that was found, and the speaker-to-hearer relation |
 
