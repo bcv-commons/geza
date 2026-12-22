@@ -1,7 +1,7 @@
 # Overview: the bcv-commons datasets on Hugging Face
 
-All 56 datasets under [huggingface.co/bcv-commons](https://huggingface.co/bcv-commons), grouped by what they are for. Each card on
-Hugging Face is the authority for its columns, sources and licence; this page is the map. State: 2026-11-18.
+All 92 datasets under [huggingface.co/bcv-commons](https://huggingface.co/bcv-commons), grouped by what they are for. Each card on
+Hugging Face is the authority for its columns, sources and licence; this page is the map. State: 2026-12-22.
 
 Conventions across the set:
 
@@ -19,13 +19,16 @@ Conventions across the set:
 | Dataset | Latest | Licence | What it is |
 |---|---|---|---|
 | [hebrew-clause-layout](https://huggingface.co/datasets/bcv-commons/hebrew-clause-layout) | v0.38 | CC BY-SA 4.0 | The Hebrew Bible (with its Aramaic) one clause segment per line, with indentation, clause dependency across verses, quotations and speakers, and MACULA clause columns |
-| [greek-nt-clause-layout](https://huggingface.co/datasets/bcv-commons/greek-nt-clause-layout) | v0.7.1 | CC BY 4.0 | The same for the Greek New Testament (Nestle 1904) |
-| [hebrew-clause-lines](https://huggingface.co/datasets/bcv-commons/hebrew-clause-lines) | v0.2 | CC BY-SA 4.0 | The Hebrew layout cut at poetic lines (Miqra according to the Masorah, else the ULT's lines), with share-alike facts per line |
-| [greek-nt-clause-lines](https://huggingface.co/datasets/bcv-commons/greek-nt-clause-lines) | v0.2 | CC BY-SA 4.0 | The same for the Greek New Testament |
+| [greek-nt-clause-layout](https://huggingface.co/datasets/bcv-commons/greek-nt-clause-layout) | v0.12 | CC BY 4.0 | The same for the Greek New Testament (Nestle 1904) |
+| [hebrew-clause-lines](https://huggingface.co/datasets/bcv-commons/hebrew-clause-lines) | v0.3 | CC BY-SA 4.0 | The Hebrew layout cut at poetic lines (Miqra according to the Masorah, else the ULT's lines), with share-alike facts per line |
+| [greek-nt-clause-lines](https://huggingface.co/datasets/bcv-commons/greek-nt-clause-lines) | v0.6 | CC BY-SA 4.0 | The same for the Greek New Testament |
+| [bsb-poetry-lines](https://huggingface.co/datasets/bcv-commons/bsb-poetry-lines) | v0.1 | CC BY 4.0 | The poetry lines of the Berean Standard Bible as ranges of source words, for laying out poetry in any aligned translation |
 | [tanakh-hebrew-clauses](https://huggingface.co/datasets/bcv-commons/tanakh-hebrew-clauses) | untagged | CC BY 4.0 | The Hebrew words of every clause segment, one JSON file per chapter, for showing Hebrew beside each clause |
-| [hebrew-speaker-layer](https://huggingface.co/datasets/bcv-commons/hebrew-speaker-layer) | v0.16 | CC BY 4.0 | Every quotation of the Hebrew Bible: its speaker (named in Hebrew, with a person id), its edges on the words, nested quotations |
-| [passage-facts](https://huggingface.co/datasets/bcv-commons/passage-facts) | v0.3.3 | CC BY-SA 4.0 (CC BY subset included) | Who is heard, what kind of speech, how the text is set (song, poetic lines and verse halves, prose, acrostics, refrains, psalm headings and selah), psalm types, sections and purpose, moods and register cues for the whole Bible, Greek paragraphs; each fact on exact words with its source |
+| [greek-nt-clauses](https://huggingface.co/datasets/bcv-commons/greek-nt-clauses) | untagged | CC BY 4.0 | The same for the Greek New Testament |
+| [hebrew-speaker-layer](https://huggingface.co/datasets/bcv-commons/hebrew-speaker-layer) | v0.18 | CC BY 4.0 | Every quotation of the Hebrew Bible: its speaker (named in Hebrew, with a person id), its edges on the words, nested quotations; from v0.18 also the voices of the Song of Songs and Kohelet |
+| [passage-facts](https://huggingface.co/datasets/bcv-commons/passage-facts) | v0.3.9 | CC BY-SA 4.0 (CC BY subset included) | Who is heard, what kind of speech, how the text is set (song, poetic lines and verse halves, prose, acrostics, refrains, psalm headings and selah), psalm types, sections and purpose, moods and register cues for the whole Bible, Greek paragraphs; each fact on exact words with its source |
 | [word-parts](https://huggingface.co/datasets/bcv-commons/word-parts) | v1.1 | CC BY 4.0 | One part id standard keyed to MACULA: every Greek word cut by grammar-book stems (preverb, augment, reduplication, stem, ending); every MACULA Hebrew part cut once more (imperfect prefix, verb and noun endings), the Aramaic parts by their own tables since v1.1; id maps from the release before. [word-parts-sa](https://huggingface.co/datasets/bcv-commons/word-parts-sa) (v0.1, CC BY-SA 4.0) is retired |
+| [tanakh-analysis](https://huggingface.co/datasets/bcv-commons/tanakh-analysis) | v0.4 | CC BY 4.0 / CC BY-SA 4.0 by file | The Tanakh word part by word part in the tables of hebrew-nt-analysis, so that one rule reads both; with grammar carried over from the Septuagint |
 | [hebrew-greek-cf](https://huggingface.co/datasets/bcv-commons/hebrew-greek-cf) | v0.8 | CC BY-SA 4.0 | One searchable Context Fabric corpus: Tanakh, Greek NT, Septuagint and two Hebrew NTs on shared keys, linked both ways, with the layers below as features |
 
 ## 2. Clause and phrase grammar (one row per clause or constituent)
@@ -34,18 +37,21 @@ All keyed by the clause keys of the two layouts; all built by rule from MACULA a
 
 | Dataset | Latest | Licence | What it is |
 |---|---|---|---|
-| [clause-columns](https://huggingface.co/datasets/bcv-commons/clause-columns) | v1.2 | CC BY-SA 4.0 | Main verb and its form, voice, stem, person; negation and scope; force; quotation and speaker; narrative line; subject and subject switch |
-| [argument-roles](https://huggingface.co/datasets/bcv-commons/argument-roles) | v0.3 | CC BY-SA 4.0 | Every constituent with its relation, the verb frame's macrorole and a semantic role (actor, recipient, goal, source, location …) |
-| [clause-connectives](https://huggingface.co/datasets/bcv-commons/clause-connectives) | v0.1 | CC BY-SA 4.0 | The connective that opens each clause and the kind of link it makes |
-| [clause-extras](https://huggingface.co/datasets/bcv-commons/clause-extras) | v0.1 | CC BY-SA 4.0 | Polarity, mood, reflexivity and degree per clause |
-| [time-aspect](https://huggingface.co/datasets/bcv-commons/time-aspect) | v0.2 | CC BY-SA 4.0 | Time, aspect and salience band per clause |
-| [reference-status](https://huggingface.co/datasets/bcv-commons/reference-status) | v0.2 | CC BY-SA 4.0 | For every noun-phrase head: its referent and its status in the episode (new, given, restaged, known), the basis of "a" / "the" / "this" / a pronoun |
-| [noun-relations](https://huggingface.co/datasets/bcv-commons/noun-relations) | v0.1 | CC BY-SA 4.0 | The relation of each noun joined to a noun (construct, suffix, genitive): kin, part, member, ruler, material, origin, possessor … with the dependent's animacy |
-| [inclusive-we](https://huggingface.co/datasets/bcv-commons/inclusive-we) | v0.1 | CC BY-SA 4.0 | Whether each "we" includes the person spoken to |
+| [clause-columns](https://huggingface.co/datasets/bcv-commons/clause-columns) | v1.7 | CC BY-SA 4.0 | Main verb and its form, voice, stem, person; negation and scope; force; quotation and speaker; narrative line; subject and subject switch |
+| [tanakh-clause-scheme](https://huggingface.co/datasets/bcv-commons/tanakh-clause-scheme) | v0.5 | CC BY-SA 4.0 | Every Tanakh clause with its constituents, marks and unsaid arguments, in the same tables as the `scheme/` folders of hebrew-nt-analysis |
+| [argument-roles](https://huggingface.co/datasets/bcv-commons/argument-roles) | v0.6 | CC BY-SA 4.0 | Every constituent with its relation, the verb frame's macrorole and a semantic role (actor, recipient, goal, source, location …) |
+| [hebrew-verb-frame-labels](https://huggingface.co/datasets/bcv-commons/hebrew-verb-frame-labels) | v0.1 | CC BY-SA 4.0 | Which frame label (`A0`, `A1` …) the subject and the object of each Hebrew verb carry, counted in the Tanakh |
+| [clause-connectives](https://huggingface.co/datasets/bcv-commons/clause-connectives) | v0.4 | CC BY-SA 4.0 | The connective that opens each clause and the kind of link it makes |
+| [clause-extras](https://huggingface.co/datasets/bcv-commons/clause-extras) | v0.3 | CC BY-SA 4.0 | Polarity, mood, reflexivity and degree per clause |
+| [time-aspect](https://huggingface.co/datasets/bcv-commons/time-aspect) | v0.5 | CC BY-SA 4.0 | Time, aspect and salience band per clause |
+| [reference-status](https://huggingface.co/datasets/bcv-commons/reference-status) | v0.5 | CC BY-SA 4.0 | For every noun-phrase head: its referent and its status in the episode (new, given, restaged, known), the basis of "a" / "the" / "this" / a pronoun |
+| [noun-relations](https://huggingface.co/datasets/bcv-commons/noun-relations) | v0.2 | CC BY-SA 4.0 | The relation of each noun joined to a noun (construct, suffix, genitive): kin, part, member, ruler, material, origin, possessor … with the dependent's animacy |
+| [hebrew-function-parts](https://huggingface.co/datasets/bcv-commons/hebrew-function-parts) | v0.3 | CC BY-SA 4.0 | Every conjunction, preposition, pronoun, article and other function part of the Tanakh and the two Hebrew NTs: its clause, its level, its role and what it hangs on |
+| [inclusive-we](https://huggingface.co/datasets/bcv-commons/inclusive-we) | v0.2 | CC BY-SA 4.0 | Whether each "we" includes the person spoken to, with the value recounted without any one language that voted |
 | [referent-counts](https://huggingface.co/datasets/bcv-commons/referent-counts) | v0.3 | CC BY-SA 4.0 | How many each referent is in the Greek NT and the Tanakh (1, 2, 3, a number, few, many), with why |
 | [shared-ids](https://huggingface.co/datasets/bcv-commons/shared-ids) | v0.1 | CC BY-SA 4.0 | One id per word, word part, clause and clause part of the source texts, and numbers for words outside the lexicon |
-| [entity-mentions](https://huggingface.co/datasets/bcv-commons/entity-mentions) | v0.1 | CC BY-SA 4.0 | Which person, place, group, deity, object, plant or animal each Tanakh and Greek NT word refers to (names, pronouns, implied subjects), from ACAI and MACULA's reference chain side by side; 5,243 entities with kinship |
-| [addressees](https://huggingface.co/datasets/bcv-commons/addressees) | v0.1 | CC BY-SA 4.0 | Who each quotation is spoken to where the text shows it, how that was found, and the speaker-to-hearer relation |
+| [entity-mentions](https://huggingface.co/datasets/bcv-commons/entity-mentions) | v0.5 | CC BY-SA 4.0 | Which person, place, group, deity, object, plant or animal each Tanakh and Greek NT word refers to (names, pronouns, implied subjects), from ACAI and MACULA's reference chain side by side; 5,243 entities with kinship |
+| [addressees](https://huggingface.co/datasets/bcv-commons/addressees) | v0.10 | CC BY-SA 4.0 | Who each quotation is spoken to where the text shows it, how that was found, and the speaker-to-hearer relation |
 
 ## 3. Words and meanings
 
@@ -55,7 +61,7 @@ All keyed by the clause keys of the two layouts; all built by rule from MACULA a
 | [lexical-domains](https://huggingface.co/datasets/bcv-commons/lexical-domains) | v0.1 | CC BY-SA 4.0 | The UBS domain trees (SDBH for Hebrew, Louw-Nida for Greek) as codes, with each MACULA word's domains and the lemmas in each domain |
 | [source-ontology](https://huggingface.co/datasets/bcv-commons/source-ontology) | v0.1 | CC BY-SA 4.0 | One id space for lexemes, senses, domains, concepts, entities and propositions (one per clause), joining the bcv-commons datasets; model rows marked by `method` |
 | [hebrew-word-senses](https://huggingface.co/datasets/bcv-commons/hebrew-word-senses) | untagged | CC BY 4.0 | Hebrew lexemes split into senses by how translations render them |
-| [hebrew-lexical-references](https://huggingface.co/datasets/bcv-commons/hebrew-lexical-references) | untagged | CC0 | Strong's-linked transcriptions of outside references: BDB roots, Hebrew WordNet synsets, T'OMIM parallelism, the Septuagint bridge |
+| [hebrew-lexical-references](https://huggingface.co/datasets/bcv-commons/hebrew-lexical-references) | untagged | CC0 / CC BY 4.0 by file | Strong's-linked transcriptions of outside references: BDB roots, Hebrew WordNet synsets, T'OMIM parallelism, the Septuagint bridge |
 | [semantic-neighbors](https://huggingface.co/datasets/bcv-commons/semantic-neighbors) | v0.3 | CC0 | The ten nearest words of all 6,236 content words of the Tanakh by exact word (`word_*.tsv`, homonyms kept apart), rare ones included, with an order and one column per signal. The v0.2 files by Strong's number (same columns as the Greek set) and `published_pairs.tsv` (first release) stay beside them |
 | [hebrew-substitutes-model](https://huggingface.co/datasets/bcv-commons/hebrew-substitutes-model) | v0.3 | CC0 | Can Hebrew word b stand in the place of word a in this verse? 21,863 pairs, each judged in one verse by two language models (2,059 usable for both; batch 5 is the weakest). Model-made, not checked by a person |
 | [greek-substitutes-model](https://huggingface.co/datasets/bcv-commons/greek-substitutes-model) | v0.1 | CC0 | The Greek NT counterpart, by Strong's number: 4,714 pairs judged in both directions (3,839 of 9,428 rows usable for both models). Model-made, not checked by a person |
@@ -75,9 +81,13 @@ All keyed by the clause keys of the two layouts; all built by rule from MACULA a
 | Dataset | Latest | Licence | What it is |
 |---|---|---|---|
 | [hebrew-greek-bridge](https://huggingface.co/datasets/bcv-commons/hebrew-greek-bridge) | v0.1 | CC BY-SA 4.0 | Which Greek lexemes render a Hebrew lexeme in the Septuagint, and which Greek tense, voice and mood a Hebrew verb form corresponds to |
-| [hebrew-nt-analysis](https://huggingface.co/datasets/bcv-commons/hebrew-nt-analysis) | v0.2 | CC BY 4.0 | The Hebrew NTs of Salkinson–Ginsburg and Delitzsch analysed word by word as MACULA analyses the Tanakh |
-| [hebrew-nt-bridge](https://huggingface.co/datasets/bcv-commons/hebrew-nt-bridge) | v0.3 | CC BY 4.0 | Which Hebrew word renders which Greek NT word, in those two Hebrew NTs; from v0.3 also the Hebrew article, preposition, pronoun or conjunction (word part) that renders each Greek one, by rule |
+| [hebrew-nt-analysis](https://huggingface.co/datasets/bcv-commons/hebrew-nt-analysis) | v0.22 | CC BY 4.0 / CC BY-SA 4.0 by file | The Hebrew NTs of Salkinson–Ginsburg and Delitzsch analysed word by word as MACULA analyses the Tanakh: words and parts, grammar, tense, clauses in the clause scheme, speech, referents and noun relations |
+| [hebrew-nt-bridge](https://huggingface.co/datasets/bcv-commons/hebrew-nt-bridge) | v0.4 | CC BY 4.0 | Which Hebrew word renders which Greek NT word, in those two Hebrew NTs; from v0.3 also the Hebrew article, preposition, pronoun or conjunction (word part) that renders each Greek one, by rule |
 | [hebrew-nt-source](https://huggingface.co/datasets/bcv-commons/hebrew-nt-source) | v0.7 | CC BY 4.0 | The two Hebrew NTs as an alignment source: words and parts with stable ids, lexemes, dictionary numbers and the verse map to the Greek |
+| [tanakh-lxx-part-links](https://huggingface.co/datasets/bcv-commons/tanakh-lxx-part-links) | v0.2 | CC BY-SA 4.0 | Tanakh word parts linked to Septuagint word parts (pre-release) |
+| [nt-tree-join](https://huggingface.co/datasets/bcv-commons/nt-tree-join) | v0.2 | CC BY 4.0 | Every node of MACULA's Greek NT trees with the words it maps to in the two Hebrew NTs, and every Hebrew clause segment with its Greek (pre-release) |
+| [nt-tree-join-sa](https://huggingface.co/datasets/bcv-commons/nt-tree-join-sa) | v0.2 | CC BY-SA 4.0 | The same for the GLAUx dependency trees of the Greek NT (pre-release) |
+| [hebrew-nt-probe-sets](https://huggingface.co/datasets/bcv-commons/hebrew-nt-probe-sets) | v0.4 | CC BY-SA 4.0 | Short Hebrew NT clauses with one thing changed, to ask a translation model how a target language marks that thing; places and changes only, no Hebrew text |
 | [aramaic-hebrew-equivalents](https://huggingface.co/datasets/bcv-commons/aramaic-hebrew-equivalents) | v0.1.1 | CC BY-SA 4.0 | The Hebrew equivalent of each Aramaic lexeme, so Hebrew data reaches the Aramaic parts |
 
 ## 5. Model-made layers (`-model`: no human check)
@@ -88,9 +98,12 @@ All keyed by the clause keys of the two layouts; all built by rule from MACULA a
 | [greek-nt-concepts-model](https://huggingface.co/datasets/bcv-commons/greek-nt-concepts-model) | v0.1 | CC BY-SA 4.0 | Which of those Hebrew concepts each Greek NT content word expresses |
 | [hebrew-greek-lexeme-bridge-model](https://huggingface.co/datasets/bcv-commons/hebrew-greek-lexeme-bridge-model) | v0.3 | CC BY-SA 4.0 | A partner lexeme on the other side for lexemes the Septuagint bridge leaves without one |
 | [hebrew-nt-review-model](https://huggingface.co/datasets/bcv-commons/hebrew-nt-review-model) | v0.1.1 | CC BY 4.0 | A model's review of the Greek–Hebrew NT word links |
+| [hebrew-nt-pieces-model](https://huggingface.co/datasets/bcv-commons/hebrew-nt-pieces-model) | v0.3 | CC BY 4.0 | The words of the two Hebrew NTs cut into parts and inflection pieces, the units anaf links (pre-release) |
+| [hebrew-nt-verb-stems-model](https://huggingface.co/datasets/bcv-commons/hebrew-nt-verb-stems-model) | v0.1 | CC BY 4.0 | The stem (binyan) of Hebrew NT verbs that hebrew-nt-analysis leaves open, read by a model for the verbs whose arguments need it |
 | [hebrew-phrase-types-model](https://huggingface.co/datasets/bcv-commons/hebrew-phrase-types-model) | v0.1 | CC BY 4.0 | Semantic types for the 50,829 clause-level prepositional phrases of the Hebrew Bible |
-| [clause-subjects-model](https://huggingface.co/datasets/bcv-commons/clause-subjects-model) | v0.1 | CC BY 4.0 | Who or what the subject is, for clauses the rule layers leave without one |
+| [clause-subjects-model](https://huggingface.co/datasets/bcv-commons/clause-subjects-model) | v0.2 | CC BY 4.0 | Who or what the subject is, for clauses the rule layers leave without one |
 | [passage-moods-model](https://huggingface.co/datasets/bcv-commons/passage-moods-model) | v0.1 | CC BY-SA 4.0 | Which feelings the Hebrew or Greek of a passage marks, and by which words, for 598 passages the mood rules leave open; read by a model, no human check |
+| [passage-mood-spans-model](https://huggingface.co/datasets/bcv-commons/passage-mood-spans-model) | v0.1 | CC BY-SA 4.0 | The mood of every chapter of the Bible and of the spans inside it, from a fixed list of thirteen, read by two models in two passes |
 | [entity-mentions-model](https://huggingface.co/datasets/bcv-commons/entity-mentions-model) | v0.1 | CC BY-SA 4.0 | For 1,612 pronouns that entity-mentions leaves unresolved, the entity a model reads them as referring to (238), or why none (a statement or event, an entity not listed, unclear); no human check |
 | [hebrew-commentary-terms](https://huggingface.co/datasets/bcv-commons/hebrew-commentary-terms) | v0.2 | CC BY-SA 4.0 | What the classical Hebrew commentators say about words and psalms, in their own Hebrew terms, on MACULA word keys: 24,761 statements from fixed formulas (Metzudat Zion, Radak, Meiri, Ibn Ezra, Rashi, Malbim), including 9,666 citations of other verses, with the sages' word lists |
 | [hebrew-commentary-terms-model](https://huggingface.co/datasets/bcv-commons/hebrew-commentary-terms-model) | v0.2 | CC BY-SA 4.0 | The same commentators' openings on all 150 psalms (with Midrash Tehillim from v0.2) read by a model (kind, voice, occasion, turn), terms copied from the text; no human check |
@@ -104,15 +117,16 @@ All keyed by the clause keys of the two layouts; all built by rule from MACULA a
 
 How they are made: [vector-store.md](vector-store.md).
 
-## 7. Alignments and target languages (built by lexeme-aligner)
+## 7. Alignments and target languages (built by anaf, formerly lexeme-aligner)
 
 These connect the Hebrew and Greek keys above to translations. They carry no running text of any translation.
 
 | Dataset | Latest | Licence | What it is |
 |---|---|---|---|
 | [lexeme-alignments](https://huggingface.co/datasets/bcv-commons/lexeme-alignments) | untagged | CC0 | Per language: target word forms and the lexemes they render, with counts and confidence |
-| [compact-alignments](https://huggingface.co/datasets/bcv-commons/compact-alignments) | untagged | CC0 | Per edition and book, verse by verse: which Hebrew/Greek content word aligned to which target token (positions only); [-extra](https://huggingface.co/datasets/bcv-commons/compact-alignments-extra) and [-meta](https://huggingface.co/datasets/bcv-commons/compact-alignments-meta) are optional layers |
-| [alignments-by-id](https://huggingface.co/datasets/bcv-commons/alignments-by-id) | v1.1 | CC0 | NT translations aligned to MACULA Greek word ids |
+| [part-alignments](https://huggingface.co/datasets/bcv-commons/part-alignments) | untagged | CC BY 4.0 | Per edition and book, verse by verse: every Greek and Hebrew word part linked to the words of the translation (positions only); 2,392 editions, 17 of them still on whole words. [-extra](https://huggingface.co/datasets/bcv-commons/part-alignments-extra) and [-meta](https://huggingface.co/datasets/bcv-commons/part-alignments-meta) are optional layers |
+| [compact-alignments](https://huggingface.co/datasets/bcv-commons/compact-alignments) | untagged | CC0 | Per edition and book, verse by verse: which Hebrew/Greek content word aligned to which target token (positions only); [-extra](https://huggingface.co/datasets/bcv-commons/compact-alignments-extra) and [-meta](https://huggingface.co/datasets/bcv-commons/compact-alignments-meta) are optional layers. **Frozen since 2026-11-23, replaced by part-alignments**, which has a script to write this format |
+| [alignments-by-id](https://huggingface.co/datasets/bcv-commons/alignments-by-id) | v1.2 | CC0 | NT translations aligned to MACULA Greek word ids |
 | [alignments-tr](https://huggingface.co/datasets/bcv-commons/alignments-tr) | untagged | CC0 | Translations made from the Textus Receptus, aligned to its words |
 | [aligned-mwe](https://huggingface.co/datasets/bcv-commons/aligned-mwe) | untagged | CC0 | Lexemes rendered by a multi-word phrase |
 | [full-alignments-llm](https://huggingface.co/datasets/bcv-commons/full-alignments-llm) | v1.4 | CC0 | Every word of a verse aligned, function words included, checked by a model |
@@ -121,6 +135,8 @@ These connect the Hebrew and Greek keys above to translations. They carry no run
 | [cross-lingual-span-profile](https://huggingface.co/datasets/bcv-commons/cross-lingual-span-profile) | untagged | CC0 | Per lexeme, whether languages tend to need one word or a phrase for it |
 | [constituent-order-profile](https://huggingface.co/datasets/bcv-commons/constituent-order-profile) | untagged | CC0 | Per language, how it reorders Hebrew clause constituents |
 | [target-morphology](https://huggingface.co/datasets/bcv-commons/target-morphology) | untagged | CC0 | Learned prefixes, suffixes and stems per language |
+| [split-engine](https://huggingface.co/datasets/bcv-commons/split-engine) | v1.0.0 | MIT | The program that splits a written word into its parts from a language's bundle of facts; one file, no dependencies |
+| [bantu-noun-classes](https://huggingface.co/datasets/bcv-commons/bantu-noun-classes) | untagged | CC0 / CC BY 4.0 by file | The noun classes that 122 Bible editions in 102 Bantu languages show: agreement forms, nouns and how each noun is cut |
 | [target-stopwords](https://huggingface.co/datasets/bcv-commons/target-stopwords) | untagged | CC0 | Induced function-word lists per language |
 | [gram-struct](https://huggingface.co/datasets/bcv-commons/gram-struct) | untagged | per partition | Per language, grammar facts fused from the aligner's sources, split by licence |
 | [language-analysis](https://huggingface.co/datasets/bcv-commons/language-analysis) | untagged | CC0 | What the bsb-add-books drafting projects learned about each target language |
