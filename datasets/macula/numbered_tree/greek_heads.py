@@ -2,7 +2,6 @@
 """The numbered Greek tree with its heads mended by the source's fuller files (greek_nodes.py).
 
 Settled with the owner on 2026-12-18. Where our head part and the source's differ, the source's is taken, except where it is only another habit:
-    a preposition and its word         ours: the preposition       (the word is kept as the group's `content`)
     a joining word and its clause      ours: the clause
     a clause with a linking verb       ours: the verb              (what is said is kept as `content`)
 An article that repeats a noun's article before something said of that noun ("the Father, the in heaven"; "James, the of Zebedee") does not stand for a
@@ -141,6 +140,13 @@ def mend(tree, sentences) -> list:
             g["kind"], g["prep"] = (kind or 2 if k == CLAUSE else 0), (prep if k == 150 else 0)
     for g in groups.values():
         g.setdefault("content", 0), g.setdefault("article", 0), g.setdefault("clause", 0)
+    # who leads a run: the part the source marks (its head in the fuller files); the first in the text only where the source has no such group
+    tree.runs = {"led by the part the source marks": 0, "no mark: led by the first in the text": 0, "no mark: led by another part": 0}
+    for i, g in groups.items():
+        if g["class"] == RUN and i in chosen:
+            first = min((p for p in parts[i] if row(p)["relation"] in (0, 4)), key=lambda p: min(of(p)))
+            tree.runs["led by the part the source marks" if frozenset(cover[i]) in theirs and ours.by_words[frozenset(cover[i])][-1] == i else
+                      "no mark: led by the first in the text" if chosen[i] == first else "no mark: led by another part"] += 1
     return changes
 
 

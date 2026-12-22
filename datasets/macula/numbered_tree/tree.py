@@ -210,6 +210,7 @@ def build(out: Path, shared: Path, text: str = "greek"):
     meta = {"source": f"github:Clear-Bible/macula-{'greek' if text == 'greek' else 'hebrew'} {commit}", "lowfat": sums(lowfat), "nodes": sums(nodes), "report": report,
             "id basis": dict(basis), "dictionary numbers from shared-ids": fixed, "groups by class": dict(collections.Counter(g["class"] for g in tree.nodes)),
             "not numbered (source value: places)": {f"{a}: {' '.join(v.split())[:60]}": n for (a, v), n in sorted(tree.unknown.items(), key=lambda r: -r[1])}}
+    meta["who leads a run of joined parts"] = dict(tree.runs)
     if text == "greek":
         meta["cells changed by the fuller files"] = len(changes)
     else:

@@ -108,13 +108,19 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
         head, relations, cat, joined = greek._decide(None if c == "conj" or JOINED.fullmatch(rule) and len(parts) > 1 else c, rule, parts, wrappers=False, text_first=True)
         if rule == "QuanNP" and len(parts) == 2:           # "all the land": the noun leads, as the source has it and as with a number
             head, relations, cat, joined = 1, [2, 0], c, False
+        led = [i for i, k in enumerate(own) if k.tag == "wg" and k.get("head") == "true"]
+        if joined:          # who leads a run: the part the source marks; the first in the text only where it marks none (or several)
+            mark = led[0] if len(led) == 1 and (led[0] == head or relations[led[0]] == 4) else None
+            if mark is not None and mark != head:
+                relations[head], relations[mark] = 4, 0
+                head, cat = mark, parts[mark]["cat"]
+            t.runs[("sentences: " if top else "") + ("led by the part the source marks" if mark is not None else "no one mark: led by the first in the text")] += 1
         relations = [8 if x and p.get("om") else x for p, x in zip(parts, relations)]
         for p, rel in zip(parts, relations):
             (t.words[p["word"]] if "word" in p else t.nodes[p["node"] - 1])["relation"] = rel
         if head >= len(parts):
             raise SystemExit(f"no head: class {c}, rule {rule}, parts {[p['cat'] for p in parts]}, head {head}, at {t.starts[nid]}")
         hw = parts[head]["head"]
-        led = [i for i, k in enumerate(own) if k.tag == "wg" and k.get("head") == "true"]
         if len(led) == 1 and len(own) > 1:
             t.agree[rule, led[0] == head] += 1
             t.named["agree" if led[0] == head else "our head is a word" if "word" in parts[head] else "another group"] += 1
@@ -133,7 +139,7 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
         return {"node": nid, "cat": cat, "hc": t.by_id[hw]["class"], "head": hw, "first": row["first"], "last": row["last"], "role": r, "kind": row["kind"],
                 "gc": k, "prep": row["prep"]}
 
-    t.sizes, t.dropped, t.merged, t.names, t.named, t.other = {}, 0, 0, 0, collections.Counter(), collections.Counter()
+    t.sizes, t.dropped, t.merged, t.names, t.named, t.other, t.runs = {}, 0, 0, 0, collections.Counter(), collections.Counter(), collections.Counter()
     for f in sorted(Path(folder).glob(files)):
         root = ET.parse(f).getroot()
         for c in root.iter("c"):                            # a name of several written words: each word has the name's number

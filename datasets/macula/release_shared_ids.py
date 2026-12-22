@@ -1,6 +1,6 @@
 """Package bcv-commons/shared-ids (build_shared_ids.py) with its card, build.json and SHA256SUMS. Nothing is uploaded.
 
-    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_shared_ids --version v0.2 --out DIR --before LAST [--allow-dirty]
+    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_shared_ids --version v0.3 --out DIR --before LAST [--allow-dirty]
 """
 from __future__ import annotations
 
@@ -59,7 +59,8 @@ def main() -> None:
                  "GT_M": g["tree"]["id basis"]["macula"] + g["tree"]["sentences"], "GT_R": g["tree"]["id basis"]["macula, by rule"],
                  "GT_L": g["tree"]["id basis"]["own, the clause line's"], "GT_O": g["tree"]["id basis"]["own"],
                  "TT_S": t["tree"]["sentences"], "TT_G": t["tree"]["groups"], "TT_M": t["tree"]["id basis"]["macula"] + t["tree"]["sentences"],
-                 "TT_R": t["tree"]["id basis"]["macula, by rule"], "TT_X": t["tree"]["id basis"]["macula, outermost"]}.items():
+                 "TT_R": t["tree"]["id basis"]["macula, by rule"], "TT_X": t["tree"]["id basis"]["macula, outermost"],
+                 "TT_N": t["tree"]["names of several written words"]}.items():
         card = card.replace(f"@{k}@", f"{v:,}" if isinstance(v, int) else v)
     assert "@" not in card, [x for x in card.splitlines() if "@" in x][:3]
     (a.out / "README.md").write_text(card)

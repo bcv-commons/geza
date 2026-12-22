@@ -319,7 +319,8 @@ def tanakh_tree(out: Path, c: Cuts, fig: dict, cl: list, clause_rows: list, seg:
         taken[(int(first), size)] |= set(range(6, 6 + n))
     rows, basis = nt.table(nt.keyed(nt.raw("tanakh")[0]), by, roots[::-1], earlier, taken, "tanakh")
     write(out / "groups/tanakh_tree.parquet", rows)
-    fig["tree"] = {"sentences": sum(r["what"] == "sentence" for r in rows), "groups": sum(r["what"] == "group" for r in rows), "id basis": basis}
+    fig["tree"] = {"sentences": sum(r["what"] == "sentence" for r in rows), "groups": sum(r["what"] == "group" for r in rows), "id basis": basis,
+                   "names of several written words": sum(r["cat"] == "name" for r in rows)}
 
 
 def greek_tables(out: Path, c: Cuts, fig: dict) -> None:
@@ -503,10 +504,19 @@ def build(out: Path, before: Path | None = None) -> dict:
     tsv(out / "texts.tsv", [dict(zip(("text", "prefix", "name", "word_digits", "part_digits", "group_digits"), t)) for t in TEXTS])
     dictionary(out, fig, before)
     groups(out, fig)
-    if before:                                              # no published id changes: every group table of the last release, row for row
+    if before:                                              # no published id changes: every row of every group table of the last release is kept
+        fig["rows added to a group table of the last release"] = {}
         for f in sorted((before / "groups").glob("*.parquet")):
-            if not pq.read_table(f).equals(pq.read_table(out / "groups" / f.name)):
-                raise SystemExit(f"groups/{f.name} is not the last release's")
+            old, new = pq.read_table(f), pq.read_table(out / "groups" / f.name)
+            if old.equals(new):
+                continue
+            if old.schema.names != new.schema.names:
+                raise SystemExit(f"groups/{f.name}: the columns are not the last release's")
+            rows = lambda t: collections.Counter(zip(*(t.column(c).to_pylist() for c in t.schema.names)))
+            lost = rows(old) - rows(new)
+            if lost:
+                raise SystemExit(f"groups/{f.name}: {sum(lost.values())} rows of the last release are changed or gone, e.g. {next(iter(lost))}")
+            fig["rows added to a group table of the last release"][f.name] = new.num_rows - old.num_rows
     (out / "figures.json").write_text(json.dumps(fig, indent=1, ensure_ascii=False) + "\n")
     return fig
 

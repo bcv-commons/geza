@@ -38,6 +38,8 @@ Made by rules. No person has checked it.
 
 **v0.2** adds `groups/greek_tree.parquet` and `groups/tanakh_tree.parquet`: the ids of the sentences and groups of the numbered trees. Every table of v0.1 is unchanged, row for row; the build stops if one is not.
 
+**v0.3** adds @TT_N@ rows to `groups/tanakh_tree.parquet`: a name of several written words is a group of the Tanakh tree. Every row of v0.2 is unchanged; the build stops if one is changed or gone.
+
 ## The id
 
 **text number + the id inside the text.** Digits only. Without its text number, an id is MACULA's own id (or the `scg:` / `del:` id of hebrew-nt-source).
@@ -115,7 +117,7 @@ MACULA has a second, simpler tree for each text (its `lowfat` files), where grou
 | `own` | @GT_O@ | 0 | no node: `start` + `parts` + a level from 6 that no other table uses |
 
 - **Greek:** @GT_S@ sentences, @GT_G@ groups. The groups without a node are a joining word with what it introduces ("and" + clause), and "not" with what it denies.
-- **Tanakh:** @TT_S@ sentences (a sentence is a verse, as in MACULA), @TT_G@ groups. Every group has a node. The simpler files wrap most sentences in one more group without class or rule; in the tree that group is the sentence itself.
+- **Tanakh:** @TT_S@ sentences (a sentence is a verse, as in MACULA), @TT_G@ groups. Every group has a node. @TT_N@ of the groups are names of several written words (`cat` is `name`): MACULA's full tree has one leaf for the whole name, and that leaf's id is the group's (`parts` is 1, as MACULA counts a name). The simpler files wrap most sentences in one more group without class or rule; in the tree that group is the sentence itself.
 
 An id of our own is made by MACULA's rule and can be computed again from the table's `start` and `parts`; if MACULA gives these groups ids, theirs replace ours. The rule was checked on every group with a node: each has a node whose id is `start` + `parts`.
 
