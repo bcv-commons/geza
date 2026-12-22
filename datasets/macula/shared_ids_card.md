@@ -1,0 +1,117 @@
+---
+license: cc-by-sa-4.0
+language:
+  - hbo
+  - arc
+  - grc
+pretty_name: Shared ids and numbers for the source texts
+tags:
+  - bible
+  - hebrew
+  - greek
+  - identifiers
+configs:
+  - config_name: tanakh_nodes
+    data_files: groups/tanakh_nodes.parquet
+  - config_name: greek_nodes
+    data_files: groups/greek_nodes.parquet
+  - config_name: hebrew_nt_words
+    default: true
+    data_files: numbers/hebrew_nt_words.parquet
+---
+
+# Shared ids and numbers for the source texts
+
+One number for one thing, for the Tanakh, the Greek New Testament and two Hebrew New Testaments: words, word parts, word groups, clauses, and dictionary words that have no Strong's number.
+
+| | |
+|---|---|
+| Version | @VERSION@, built @DATE@ by geza `datasets/macula/build_shared_ids.py` (geza `@CODE@`) |
+| Trees | Clear-Bible/macula-hebrew `@HEB@`, Clear-Bible/macula-greek `@GRC@` (`nodes` files) |
+| Licence | CC BY-SA 4.0 (MACULA: CC BY 4.0) |
+
+Made by rules. No person has checked it.
+
+## The id
+
+**text number + the id inside the text.** Digits only. Without its text number, an id is MACULA's own id (or the `scg:` / `del:` id of hebrew-nt-source).
+
+| Text number | Text | Prefix elsewhere |
+|---|---|---|
+| 1 | Tanakh (Hebrew and Aramaic) | `wlc:` |
+| 2 | Greek New Testament (Nestle 1904) | `n1904:` |
+| 3 | Septuagint (reserved: its word ids do not have this shape yet) | `lxx:` |
+| 4 | Hebrew New Testament, Salkinson-Ginsburg | `scg:` |
+| 5 | Hebrew New Testament, Delitzsch | `del:` |
+| 6-9 | free | |
+
+The text number is always one digit. Only source texts have one. Translations have no number: name them by language (ISO 639-3) or by the edition code of their catalogue.
+
+| Thing | Digits inside the text | Example with text number |
+|---|---|---|
+| word | 11: book 2, chapter 3, verse 3, word 3 | `240001001001` |
+| Hebrew word part | 12: the word + part | `1010010010011` |
+| Greek group | 15: first word + size 3 + level 1 | `2400010010010083` |
+| Hebrew group | 16: first word part + size 3 + level 1 | `10100100100110110` |
+
+- **First** is the first in the tree's order, not always the earliest in the text.
+- **Size** is a count of words (Hebrew: parts, a hidden article counted). It is not a span: do not compute the last word from the id. The tables have `first` and `last`.
+- **Level** tells apart groups with the same first and size.
+- Store ids as text or 64-bit integers, never as floating point: they have up to 17 digits.
+
+| Level | Means |
+|---|---|
+| 0-5 | MACULA's levels; the word itself is size `001`, level 0 |
+| 6-9 | a cut of our own that MACULA has no node for, counted upward from 6 |
+| size `000`, level 6 / 7 / 8 | a subject / object / receiver without a word, on its verb |
+| size `000`, level 9 | a hidden article, on its preposition |
+
+An id is as stable as the tree it comes from. If MACULA corrects a tree, sizes and levels there can change: pin the version.
+
+## `groups/`
+
+- `tanakh_nodes.parquet` (@T_GROUPS@ groups), `greek_nodes.parquet` (@G_GROUPS@): every branching node of MACULA's trees. `id`, `parent`, `cat`, `rule`, `first`, `last`, `size`, `level`; `macula` says how the id stands to MACULA's `nodeId` (`same`, `repeated`, `none`, `other`), and `macula_id` gives MACULA's where it is not the same.
+- The other tables give the group id of each row of our published tables, with `id_basis` `macula` or `own`:
+
+| Table | Joins to | MACULA's id | Own id |
+|---|---|---|---|
+| `tanakh_clauses` | tanakh-clause-scheme v0.5 `clause` | @T_CL_M@ | @T_CL_O@ |
+| `tanakh_constituents` | the same, `clause` + `ord` | @T_CO_M@ | @T_CO_O@ |
+| `greek_lines` | greek-nt-clause-layout v0.12, first word of the line | @G_LI_M@ | @G_LI_O@ |
+| `greek_constituents` | referent-counts v0.3, `clause_key` + `ord` | @G_CO_M@ | @G_CO_O@ |
+
+- `tanakh_added` gives ids to @T_AD@ subjects and objects inside the verb; @T_AD_NO@ rows whose role is not known have none.
+
+**Which node, where several cover the same words:** for a clause part, the highest node whose category is the part's role (`S`, `O`, `PP` and so on), else the highest phrase node. For a clause, the highest clause node. A node that two rows would claim goes to neither; both get an id of our own.
+
+## `numbers/`
+
+Strong's numbers overlap between Hebrew and Greek, so the language must stand beside a number.
+
+| Range | What |
+|---|---|
+| 900001- | **written forms** of the Hebrew New Testaments (hebrew-nt-source's `strong`, and the n of its `lexeme` `hbo:new-<n>` + 900000), unchanged |
+| 920001- | **dictionary words** of the Hebrew New Testaments outside the lexicon |
+| 950001- | Greek words without a Strong's number of their own |
+
+- `dictionary_words.tsv`: `number`, `language`, `word`, `kind` (`name`, `other`, `unsure`), `joined` (how its forms were joined), `forms`, how many word parts carry it in each edition (`scg`, `del`), and the Greek word it mostly stands for (`greek`).
+- `written_forms.tsv`: each written form with its dictionary number, and `joined`: `by lemma`, `by the Greek word`, `not joined`.
+- `hebrew_nt_words.parquet`: `id`, `number`, `form_number` for the @PARTS@ word parts outside the lexicon, both editions.
+- `macula_number_fixes.tsv`: the 13 words where MACULA has `0` or a compound number, with the number to use.
+
+**How forms are joined.** @FORMS@ written forms make @WORDS@ dictionary words (@NAMES@ names); @BOTH@ words stand in both editions. Two forms are joined only if at least half of the links of each go to the same Greek word, and
+- they have the same letters (`by lemma`), or
+- they are names spelled alike, or differ only in an ending (`by the Greek word`).
+
+An open join is preferred to a wrong one, so:
+- forms of one verb that differ inside the word are not joined;
+- some forms are inflected forms of words the lexicon has, which no rule has placed yet;
+- `unsure` marks forms linked to a Greek name that do not look like it: a translated name, a title, or a piece of a word.
+
+A number is never changed or reused. If two words are joined later, the lower number stays.
+
+## `macula-hebrew-node-ids/repeated_or_missing.tsv`
+
+In MACULA Hebrew @REPEATED@ node ids are used more than once and @MISSING@ nodes have none. Nearly all repeats have one cause: an article hidden in a preposition (@HIDDEN@ of them) has no part number, and gets the id of the preposition. The list gives each node, the cause where known, and the id used here.
+
+The `morphId` in those files is not the published word-part number: it counts the hidden article, and takes a name of two written words as one word.
