@@ -26,7 +26,7 @@ KIND = {ID: "the number of a word, a group or a rule", COUNT: "a count or a plac
 # field number: (English name, kind, what it is)
 FIELD = {
     1: ("id", ID, "the number of this word or group"), 2: ("sentence", ID, "the sentence it stands in"), 3: ("parent", ID, "the group it hangs on"),
-    4: ("position", COUNT, "its place in the sentence"), 5: ("language", 1, ""), 6: ("lexeme", ID, "the number of the dictionary word"),
+    4: ("position", COUNT, "its place in the sentence"), 5: ("language", 1, "from 1000: a language local to the file (its build.json names it), as for field 71; a translation's language has no number in table 1"), 6: ("lexeme", ID, "the number of the dictionary word"),
     7: ("sub", COUNT, "the letter after a dictionary number: none 0, a 1, b 2 ..."), 8: ("class", 2, "word class; for a group: group class (table 3)"),
     9: ("role", 4, "its part in the clause"), 10: ("relation", 5, "its tie inside a group"), 11: ("person", 8, ""), 12: ("number", 9, ""), 13: ("gender", 10, ""),
     14: ("case", 11, ""), 15: ("tense", 12, ""), 16: ("voice", 13, ""), 17: ("mood", 14, ""), 18: ("degree", 15, ""), 19: ("state", 16, ""), 20: ("stem", 17, ""),

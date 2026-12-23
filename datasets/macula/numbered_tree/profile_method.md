@@ -23,6 +23,8 @@ Part A is the method, free of any one language. Part B says what the maker of a 
 - m(W), sm(W): f(W) and s(W) over marked pairs only.
 - p(W): the rows of W.
 
+A field counts in the same way whether the word chooses its value or not: the gender of a noun, which is the dictionary word's own and never chosen, is counted like the number, which is. (It is one reason why a noun stands near 3 in Greek and Hebrew; a text of a language without gender has one field less to carry there.)
+
 A word that stands beside W as a written word of its own (an article, a preposition) is not counted in W: it is a word of its own class and is counted there. The profile names it (A6).
 
 ### A4. The rows of `summary`
@@ -65,7 +67,11 @@ A translation has no word classes: only the class of the source word a word is t
 - the class (8) of a written word is the class of the source row that its stem's field 60 names; field 96 on the summary row is that source row's text (the stem's field 73); the form group and pronoun kind are read from that source row in the same way;
 - a written word whose stem's field 60 is 0 has class 91, and field 96 = 0;
 - so a row of class 20 means "the words tied to a verb of the source", and the key of a row is fields 71, 96, 5, 8, 42, 70;
-- the fields of A2 are the translation's own, as its table gives them, never the source word's. **J5**: where a word leans on two source rows (60 and 61) the first decides; which of two is put first is the choice of whoever made the ties.
+- the language (field 5) of a translation's rows is a number from 1000 on, local to the file (one translation: 1000 throughout), with the language's code (ISO 639-3) and the edition named in the file's `build.json`, as for field 71. A translation's language gets no number in table 1;
+- the fields of A2 are the translation's own, as its table gives them, never the source word's;
+- **set a translation beside a source text on the marked indices (94, 95), not on 91 and 93.** A translation's table knows a value only where a piece says it: what no piece marks is 0 there, not the plain value. So what a translation carries is already near what a source text marks, and its 91 beside a source's 91 would make every translation look poorer than it is.
+
+**J5**: where a word leans on two source rows (60 and 61) the first decides its class; which of two is put first is the choice of whoever made the ties.
 
 ### A8. The order of the steps
 1. Sort the rows by field 1; cut them into written words (A1).

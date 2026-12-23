@@ -6,6 +6,8 @@ never reused and never renumbered; new numbers are only added. The English names
 language translates the names and keeps the numbers.
 """
 
+# The languages of the source texts. A translation's language gets no number here: in its files field 5 is a value from LOCAL (1000) on, local to the
+# file and named in its build.json (lashon and the owner, 2026-12-23).
 LANGUAGE = {1: ("Hebrew", "hbo"), 2: ("Aramaic", "arc"), 3: ("Greek", "grc")}
 
 WORD_CLASS = {
