@@ -58,6 +58,7 @@ All columns are whole numbers; a column's name is its field number; `0` means "n
 | 77 | sure of a thousand | how sure the model is of field 76, 0 to 1000 |
 | 9 | role | where the part leads a clause part: its part in the clause (table 4). On a verb or a predicate without verb: `1` or `6` |
 | 10 | relation | where the part hangs inside a word group: its tie (table 5) |
+| 84, 85 | role, relation where it hangs | the same values as fields 9 and 10. In numbered-trees a word that leads a group has them on the group, so there they differ; here there are no groups inside the clause. Read every text by one rule: field 76 with 84 and 85 |
 | 11, 12, 13 | person, number, gender | |
 | 19, 20 | state, stem | |
 | 40 | part of word | `1` the part the written word stands on (its stem), `2` a part before it, `3` a part after it |

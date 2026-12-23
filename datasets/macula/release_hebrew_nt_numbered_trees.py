@@ -39,7 +39,7 @@ TEXTS = {"salkinson": ("heb_scg", 4), "delitzsch": ("heb_mod", 5)}
 GROUP_FIELDS = ("id", "parent", "class", "head", "first", "last", "kind", "sure of a thousand", "text")
 KIND = {"vc": 1, "nc": 2}
 FIELDS = ("id", "parent", "language", "lexeme", "sub", "class", "role", "relation", "person", "number", "gender", "state", "stem", "part of word", "verb form",
-          "hangs on", "sure of a thousand", "text")
+          "hangs on", "sure of a thousand", "role where it hangs", "relation where it hangs", "text")
 ROLE = {"v": 1, "vc": 1, "s": 2, "o": 3, "o2": 4, "io": 5, "p": 6, "pp": 7, "adv": 7}
 JOINING = 51                                                # the class of a joining word: in a run it is the joining word on its group, not a joined part
 SLOT = 100                                                  # a slot of a rule gets a tie when the Tanakh tree has it at least this often, and 9 of 10 times the same
@@ -198,6 +198,8 @@ def text(out: Path, name: str, ids: Path, slot: dict) -> dict:
         r[col["verb form"]] = forms.get(r[0], 0)
         if not r[col["role"]] and roles.get(r[0]) in (1, 6):
             r[col["role"]] = roles[r[0]]
+    for r in rows:                                          # one reading rule in every text (lashon, 2026-12-23): 76 with 84 and 85. There are no groups inside
+        r[-1:-1] = [r[col["role"]], r[col["relation"]]]     # the clause here, so a word's role and relation are already toward field 76: the same values
     if unknown:
         raise SystemExit(f"{name}: a value without a number: {dict(unknown)}")
     ids_ = {r[0] for r in rows}
