@@ -98,10 +98,13 @@ LOCAL = 1000
 ELSEWHERE = {1: ("on another group with the same words", ""), 2: ("on the group above", "")}       # added 2026-12-23, the layers' roles table
 # The books, by their usual three-letter codes (codes, not words of a language). 1 to 66 as MACULA numbers them in its ids; from 67 the books the
 # Septuagint has beyond them, and DNT, the second Greek Daniel (Theodotion's). Added 2026-12-23; fixed once, further books go on at the end.
+# 83 to 85 are kept free (the second Greek versions of Tobit, Susanna and Bel, should they come in). 86 ESB: the Septuagint's Esdras II (Esdras B),
+# which is Ezra and Nehemiah as one book of 23 chapters; in the Septuagint (text 3) EZR 15 and NEH 16 have no rows (the owner, 2026-12-23).
 BOOK = {n: (code, "") for n, code in enumerate(
     "GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL "
     "MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV "
     "TOB JDT WIS SIR BAR LJE SUS BEL 1MA 2MA 3MA 4MA 1ES ODA PSS DNT".split(), 1)}
+BOOK[86] = ("ESB", "")
 # A tie as a source itself names it, in the source's own way of drawing a tree (the Ancient Greek Dependency Treebank's labels, which GLAUx uses).
 SOURCE_TIE = {n: (code, "") for n, code in enumerate(
     "PRED SBJ OBJ ATR ADV PNOM OCOMP APOS COORD AuxP AuxC AuxY AuxZ AuxX AuxG AuxK ExD MWE MWE2 CO GAP UNLINKED "

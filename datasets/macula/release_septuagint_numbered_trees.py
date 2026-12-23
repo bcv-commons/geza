@@ -7,7 +7,8 @@ lxx-glaux-dan-theodotion.db: book, chapter, verse, place, class, the Greek New T
 GLAUx's own files (grammar, head, tie, sentence, and whether a sentence was analysed by hand or by machine).
 
 The owner's decisions of 2026-12-23: a word's id is 3 + GLAUx's own id, never an id of our making, and a row says its place in fields
-(book, chapter, verse, place in verse); all 54 books are in, and the second Greek Daniel (Theodotion's) as a book of its own, DNT.
+(book, chapter, verse, place in verse); all books are in, and the second Greek Daniel (Theodotion's) as a book of its own, DNT. The Septuagint keeps
+its own numbering: Ezra and Nehemiah are one book, Esdras II (ESB, 23 chapters), as GLAUx has it (our store cuts it in two and counts Nehemiah from 1).
 
 This step holds what GLAUx gives as it gives it. GLAUx draws its trees in its own way (a preposition leads its noun, a joining word leads
 what it joins), so its head and tie are fields 82 and 83 here, not 76, 9 and 10: those come when the rule that turns one way into the
@@ -69,6 +70,8 @@ def stores() -> dict:
             cls = CLASS[pos]
             if cls == 10 and lemma[:1].isupper():           # GLAUx writes a name's dictionary word with a capital
                 cls = 11
+            if book in ("EZR", "NEH"):                      # back to GLAUx's one book: Nehemiah is chapters 11 to 23 of Esdras II
+                book, ch = "ESB", ch + (10 if book == "NEH" else 0)
             out[i] = (BOOK[rename.get(book, book)], ch, v, idx, cls, PRONOUN.get(pos, 0), strong or 0, surface)
     return out
 
