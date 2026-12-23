@@ -59,6 +59,11 @@ All columns are whole numbers; a column's name is its field number; `0` means "n
 | 82 | source's head | the word GLAUx hangs this word on, in GLAUx's own way of drawing a tree; `0`: none |
 | 83 | source's tie | that tie as GLAUx names it (table 36: the labels of the Ancient Greek Dependency Treebank) |
 | 65 | basis | table 29: `6` the word's sentence was analysed by hand, `7` by machine |
+| 76 | hangs on | the word this word hangs on, in the numbered trees' way, where the rule's kind of case is settled (below); else `0` |
+| 84, 85 | role, relation where it hangs | its role and relation toward the word in field 76 (tables 4 and 5), where they are settled too; else `0` |
+| 86 | rule's head, not settled | the rule's head where its kind of case is not settled; `0` where field 76 has the head, or there is none |
+| 87 | how the head was found | table 37: the part of the rule that gave the head (or left the word without one) |
+| 77 | sure of a thousand | the share of same heads in the row's kind of case on the New Testament, of a thousand; `0`: too rare there to be measured |
 | 71 | text | always `3` |
 
 `groups`: 1 (id), 3 (always 0), 8 (always 300, a sentence), 22 (its one top word; 0 where it has several or none), 23, 24 (first, last word), 65, 71.
@@ -78,10 +83,44 @@ The ties are MACULA Hebrew's. It gives a word part of the Tanakh the Greek form 
 
 @T_FORMS@ word parts of the Tanakh have a Greek form in MACULA Hebrew; @T@ are placed, on @T_WORDS@ Septuagint words, and @T_NOT@ are not (neither the form nor its number is in the verse, or the Septuagint has no such verse). A word part has at most one tie; a Septuagint word can have several. Values 9 to 11 are a rule's choice among candidates and can be wrong. Only the Old Greek is tied, since MACULA's forms are its: no tie goes to the second Daniel, nor to Daniel 3:24-90. The file `tanakh/old_greek` of numbered-trees has the Greek dictionary word of the same word parts.
 
+## The head in the numbered trees' way (new in v0.2)
+
+GLAUx draws a tree in another way than numbered-trees: a preposition leads its noun, a subordinating word leads its clause, a joining word leads what it joins, and a word that is left out is supplied as a node. A rule (geza `datasets/macula/numbered_tree/glaux_heads.py`) turns these: the noun leads and the preposition hangs on it; the first joined part leads, the others hang on it, and a joining word hangs on the part after it; the place of a supplied word is taken by its predicate, else its subject; a word GLAUx leaves outside the tree hangs on the sentence's verb. Field 87 says for every word which of these gave its head.
+
+**How good the rule is can be measured, on the New Testament.** GLAUx has the New Testament too, and MACULA's tree of it is in numbered-trees. On @NT_N@ words that both have:
+
+| | The same head as MACULA's tree (field 76 there) |
+|---|---|
+| GLAUx's head as it stands | @NT_ASIS@ % |
+| the rule's head | @NT_RULE@ % |
+| the rule's head, without @NT_CUT@ words that differ only because the two sources cut sentences differently, or a head is a word only one text has | @NT_NOCUT@ % |
+
+**A head is written as a fact (field 76) only where its kind of case is settled.** A kind of case is how the head was found (field 87) together with GLAUx's own tie (field 83). It is settled if the rule gives MACULA's head for 9 words of 10 or more in it, on 50 words or more. The settled kinds hold @NT_KEEP@ % of the New Testament's words, and the rule's head is MACULA's for @NT_KEEP_SAME@ % of them. For the other kinds the rule's head is in field 86, so that it is not lost and not taken for a fact. Field 77 gives the kind's own figure on every row, so a reader can draw another line.
+
+| | Words |
+|---|---|
+| a head as a fact (field 76) | @H76@ |
+| of them with role and relation (fields 84, 85) | @H8485@ |
+| no head, in a settled kind (the top of a sentence) | @HTOP@ |
+| the rule's head, not settled (field 86) | @H86@ |
+| no head, in a kind that is not settled | @HNONE@ |
+
+Of the unsettled, @HRARE@ words are in a kind too rare on the New Testament to be measured (field 77 is `0`).
+
+The kinds of case with 5,000 words or more here:
+
+| How (field 87) | GLAUx's tie (83) | Words on the New Testament | Same head | Field | Words here |
+|---|---|---|---|---|---|
+@KINDS@
+
+**Role and relation (fields 84, 85)** are turned from GLAUx's tie, the word's class and its case, by a table read off the New Testament: the role and relation MACULA's tree mostly gives such a word. They are written only where that is so for 9 words of 10 or more (on 50 or more): for @ROLE_GIVEN@ % of the New Testament's words with a settled head, and the same as MACULA's for @ROLE_SAME@ % of those. GLAUx's `ATR` covers an article, a describing word and a genitive, which are three relations here; class and case tell most of them apart. All tables are in `build.json` ("head rule").
+
+**Read the figures as a best case.** They are from text GLAUx analysed by hand, on rows a machine analysed: GLAUx's New Testament is nearly all by hand, its Septuagint nearly all by machine (field 65). In the New Testament's few machine-analysed sentences (@NT_MACH@ words) the rule's head is MACULA's for @NT_MACH_SAME@ %. A count that needs no judge: Genesis is the one book GLAUx analysed partly by hand (@GEN_HAND@ words) and partly by machine (@GEN_MACH@). The settled kinds hold @GEN_HAND_KEEP@ % of the words in the first and @GEN_MACH_KEEP@ % in the second, and the two spreads over all kinds are @GEN_APART@ apart (0 the same, 1 nothing shared). The rule is not bent toward MACULA where the two sources read a sentence differently (MACULA hangs a noun on the participle that says something of it, GLAUx on the main verb; a "for" at the head of a sentence): those stay as differences in the figure.
+
 ## What to know before using it
 
 - **Most of the analysis is a machine's.** GLAUx marks each sentence: @S_HAND@ of @S@ sentences were analysed by hand (@W_HAND@ words), the others by a parser (@W_AUTO@ words). Field 65 says which on every row. Nothing is checked here.
-- **The tree is GLAUx's, in GLAUx's way, and that is not the way of numbered-trees.** In GLAUx a preposition leads its noun and a joining word leads what it joins; in the numbered trees the noun and the first joined part lead. So the head and tie are fields 82 and 83 here, not 76, 9 and 10. Those, and word groups, come in a later version, made by rule and published with a figure of how often the rule gives MACULA's tree on the New Testament (which GLAUx also has).
+- **Two heads.** Fields 82 and 83 are GLAUx's own head and tie, in GLAUx's way of drawing a tree. Fields 76, 84 and 85 are the head, role and relation in the way of numbered-trees, by rule, where the rule is settled; field 86 where it is not (above). Read every text by one rule: field 76 with 84 and 85. There are no word groups, and fields 9 and 10 are not used.
 - **Where GLAUx hangs a word on a mark or on a word it supplies itself** (a comma that joins, a verb that is left out), field 82 is the nearest word above: @W_CLIMB@ words. @W_TOP@ words have no head; @S_TOP@ sentences have one top word.
 - **Dictionary numbers.** @W_NUM@ words have the Greek New Testament's number, so a word of the New Testament and of the Septuagint has one number. @W_OWN@ words are of @L_OWN@ dictionary words the New Testament does not have; their numbers are from bcv-commons/shared-ids (`numbers/dictionary_words.tsv` there writes the word). They rest on GLAUx's dictionary word, which a machine gave for most of the text: more than half of these dictionary words stand once only, and some are a misreading of a form. @W_NONUM@ words have no number. A few numbers of our store are ones MACULA Greek has no word for (it counts the word as a form of another): there field 6 is the number MACULA Greek gives the same written form in the New Testament, where it gives one in 9 of 10 places (@W_FORM@ words), else `0` (@W_UNSETTLED@), and field 75 keeps the store's number.
 - **Books and numbering.** All books GLAUx has, each once. Ezra and Nehemiah are one book, as in the Septuagint: Esdras II (`ESB`, book 86, 23 chapters; Nehemiah is its chapters 11 to 23), so books 15 and 16 have no rows here. Daniel is there twice: `DAN` is the Old Greek (@W_DAN@ words), `DNT` Theodotion's (@W_DNT@). Where GLAUx has two versions of Tobit, Susanna or Bel, one is here. Chapters and verses are the Septuagint's own and differ from the Hebrew in known places; nothing is renumbered to fit.

@@ -56,6 +56,8 @@ Made by rules from MACULA's trees. No person has checked it. It holds only what 
 | `greek-nt/agreement.parquet`, `tanakh/agreement.parquet` | @G_AGREE@, @T_AGREE@ | the counts behind "whose" in the profile |
 | `greek-nt/summary.parquet`, `tanakh/summary.parquet` | @G_SUM@, @T_SUM@ | words, fields and parts for each word class |
 | `tanakh/old_greek.parquet` | @OG_ROWS@ | the old Greek translation's dictionary word for a word part of the Tanakh (below; new in v0.3) |
+| `profile-method.md` | | how the profile, the summary and the indices of synthesis are measured: the method, apart from the program (new in v0.5) |
+| `numbers/plain.tsv` | | the plain value of a field (field, value): carried, but not marked (new in v0.5) |
 | `numbers/numbers.tsv` | | every table, field and value number, without names |
 | `numbers/fields.tsv` | | for each field the table its values come from (`-1` an id, `-2` a count, `-3` other, `-4` the number of a field) |
 | `numbers/names.en.tsv` | | the English name of every number. The only file with words of a language |
@@ -103,6 +105,13 @@ words.columns = [field[int(c)] for c in words.columns]      # id, sentence, pare
 - Tanakh words have fields @T_WF@; Tanakh groups @T_GF@.
 - Numbers are never changed or used again; new ones are only added.
 - `numbers/` holds the whole registry: also the fields of the layers beside the trees (31 to 39) and of trees of translations (60 to 69), which no file here uses.
+
+**New in v0.5.** The indices of synthesis as defined, stored figures, and the method written apart from the program (lashon's request of 2026-12-23). No cell of v0.4 is changed; `words`, `groups`, `profile`, `agreement` and `old_greek` are the same files.
+
+- **`summary` gains fields 88 to 96** (below).
+- **`profile-method.md`** is the method: what is counted, which fields count, how "how carried" and "whose" are decided, the order of the steps, each index as one field over another, and every place where a judgement enters (J1 to J5). It is written in the registry's numbers and is free of any one language, so that a table made by another program for another text can be checked against it.
+- **`numbers/plain.tsv`** lists the plain value of a field (the third person, the singular, the active ...): a field with its plain value is carried but not marked.
+- **`build.json`, "profile record"** says how each of the two texts was measured: the method's number, the program and commit, the tree, and the choices the method leaves open as taken here.
 
 **New in v0.4.** Fields 76, 84 and 85 on `words`: the word a word hangs on, on the word's own row. No row is added and no cell of v0.3 is changed.
 
@@ -171,7 +180,11 @@ A written word is a stem with the parts before and after it; in the Greek tree e
 - **Not told by MACULA:** whether an ending carries several fields together or one alone (values `2` and `3` of table 24 are never given; `6` stands instead), and where in a word's own form a field sits (place `0`).
 - **Whose.** The tree is read as words hanging on words. A pair is two such words that both carry the field. `same by chance` is what the two words' own values would give if they had nothing to do with each other. A field counts as copied where, of at least 100 pairs, `same` lies at least half of the way from chance to all; as the word's own where there are 100 pairs and it does not; `0` with fewer. A gender pair with "common" on either side is no pair.
 - **`agreement`** has these counts for every role and relation, not only the three read for copying; field 54 says which of the two words hangs on the other.
-- **`summary`**: fields 55 and 56 are the fields carried in the written word, summed and the most in one word (the stem's and those of the parts written into it; words beside it are not counted); 57 and 58 the same for parts. A mean is the sum divided by field 45. The row with class `0` is the whole language.
+- **`summary`**: fields 55 and 56 are the fields carried in the written word, summed and the most in one word (the stem's and those of the parts written into it; words beside it are not counted); 57 and 58 the same for parts. The row with class `0` is any word of the language.
+  - **What belongs to the class and what attaches to any word**: 88 is the fields of the stems alone. So on every row the parts that attach are 57 − 45 and the fields they bring 55 − 88; on the row of class `0` that is what attaches to a word of the language whatever its class (in Hebrew "and", "the", a preposition, the pronoun at the end).
+  - **Carried and marked**: 89 and 90 are 55 and 88 without the fields that have their plain value (`numbers/plain.tsv`: third person, singular, masculine, nominative, active, indicative, absolute state, the plain stem). Greek writes every one of these into the ending; many languages write only the other value. Compare two texts on the same count.
+  - **The indices** (of a thousand, a half rounded up, so that nobody rounds differently): 91 fields per word (55 / 45): how much is said in a word; 92 parts per word (57 / 45): in how many pieces; 93 fields per part (55 / 57): how much is fused into one piece; 94 and 95 are 91 and 93 on marked fields. Read 91, 92 and 93 together. Here: any word, Greek @G_I91@ / @G_I92@ / @G_I93@, Tanakh @T_I91@ / @T_I92@ / @T_I93@; verbs @G_V91@ and @T_V91@ fields per word; nouns @G_N91@ and @T_N91@. On marked fields per word: any word @G_I94@ and @T_I94@.
+  - **96** is the text whose word classes the row's classes are: here always the row's own text. A text without word classes of its own (a translation) fills the same form with the classes of the source words its words are tied to (`profile-method.md`, A7).
 - Greek words have one part each: MACULA does not cut a Greek word. The hidden Hebrew article is no part.
 
 ## Ids

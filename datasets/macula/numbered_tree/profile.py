@@ -3,6 +3,9 @@
 
     cd datasets && ../shoresh/.venv/bin/python3 -m macula.numbered_tree.profile --tree DIR_WITH_WORDS_AND_GROUPS --out DIR
 
+The method is written apart from this program, in profile_method.md (method 1), and this program follows it; a release ships both the method and a
+record of how its texts were measured.
+
 It reads nothing but a tree's words and groups (field numbers as column names), so the same program runs on the tree of any text. No judgement: every
 value follows from the tree by the rules below, and 0 stands where the tree does not tell.
 
@@ -32,6 +35,7 @@ import collections
 import csv
 from pathlib import Path
 
+from . import numbers as N
 from . import registry
 
 F = registry.BY_NAME
@@ -43,7 +47,17 @@ PAIRS = 100
 COMMON = (13, 4)                            # gender: common
 PROFILE = ("text", "language", "class", "form group", "pronoun kind", "of part", "field", "words", "carrying", "how carried", "place", "whose", "from role", "from relation", "pairs", "same", "same by chance")
 AGREEMENT = ("text", "language", "class", "form group", "pronoun kind", "field", "side", "from role", "from relation", "words", "pairs", "same", "same by chance")
-SUMMARY = ("text", "language", "class", "form group", "pronoun kind", "words", "fields in all", "most fields", "parts in all", "most parts")
+SUMMARY = ("text", "language", "class", "form group", "pronoun kind", "words", "fields in all", "most fields", "parts in all", "most parts",
+           "stem's fields in all", "marked fields in all", "stem's marked fields in all", "fields per word", "parts per word", "fields per part",
+           "marked fields per word", "marked fields per part", "text of the class")
+METHOD = 1                                  # the number of the written method (profile_method.md) this program follows
+METHOD_FILE = Path(__file__).with_name("profile_method.md")
+PLAIN = {(f, v) for f, vs in N.PLAIN.items() for v in vs}
+
+
+def per(a: int, b: int) -> int:
+    """a over b, of a thousand, a half rounded up; 0 where b is 0"""
+    return (2000 * a + b) // (2 * b) if b else 0
 
 
 def read(path: Path) -> list:
@@ -90,7 +104,7 @@ def profile(words: list, groups: list) -> tuple:
 
     def hangs(w):                           # (the word it hangs on, role, relation), or None at the top of a sentence
         if own_head in w:                   # a text that names each word's head on the word's row (field 76), with its role and relation there (84, 85; else 9, 10)
-            return (by_id[w[own_head]], w.get(84, w[9]), w.get(85, w[10])) if w[own_head] else None
+            return (by_id[w[own_head]], w.get(84, w.get(9, 0)), w.get(85, w.get(10, 0))) if w[own_head] else None
         cur, g = w, group.get(w[3])
         while g is not None and g[22] == w[1]:
             cur, g = g, group.get(g[3])
@@ -102,6 +116,7 @@ def profile(words: list, groups: list) -> tuple:
                       + (((s.get(text, 0), s[5], s[8], 0, s[kind]),) if s[8] == 12 and s.get(kind) else ()))
     items = [set() for _ in written]        # (of part, field, how, place) of every written word
     fields, count, agree = [0] * len(written), collections.Counter(), collections.Counter()
+    of_stem, marked, stem_marked = [0] * len(written), [0] * len(written), [0] * len(written)
     values = collections.defaultdict(collections.Counter)
     for n, parts in enumerate(written):
         s = stem[n]
@@ -109,6 +124,9 @@ def profile(words: list, groups: list) -> tuple:
             if s.get(f):
                 items[n].add((0, f, 4 if f == 20 else 6, 0))
                 fields[n] += 1
+                of_stem[n] += 1
+                marked[n] += (f, s[f]) not in PLAIN
+                stem_marked[n] += (f, s[f]) not in PLAIN
         for w in parts:
             if w is not s:
                 place = w[part]
@@ -117,6 +135,7 @@ def profile(words: list, groups: list) -> tuple:
                     if w.get(f):
                         items[n].add((w[8], f, 1, place))
                         fields[n] += 1
+                        marked[n] += (f, w[f]) not in PLAIN
     article = set()                         # the words an article row hangs on
     for w in words:
         if w[8] == 40:
@@ -156,6 +175,9 @@ def profile(words: list, groups: list) -> tuple:
             total[key, "words"] += 1
             total[key, "fields"] += fields[n]
             total[key, "parts"] += len(parts)
+            total[key, "stem"] += of_stem[n]
+            total[key, "marked"] += marked[n]
+            total[key, "stem marked"] += stem_marked[n]
             most[key, "fields"], most[key, "parts"] = max(most[key, "fields"], fields[n]), max(most[key, "parts"], len(parts))
             if key[2]:
                 for it in items[n]:
@@ -184,7 +206,10 @@ def profile(words: list, groups: list) -> tuple:
     agreement = [(*key, f, side, role, relation, agree[key, 0, side, role, relation, "words"], agree[key, f, side, role, relation, "pairs"],
                   agree[key, f, side, role, relation, "same"], chance(key, f, (side, role, relation)))
                  for key, f, side, role, relation in seen if agree[key, f, side, role, relation, "pairs"]]
-    summary = [(*key, total[key, "words"], total[key, "fields"], most[key, "fields"], total[key, "parts"], most[key, "parts"])
+    summary = [(*key, total[key, "words"], total[key, "fields"], most[key, "fields"], total[key, "parts"], most[key, "parts"],
+                total[key, "stem"], total[key, "marked"], total[key, "stem marked"], per(total[key, "fields"], total[key, "words"]),
+                per(total[key, "parts"], total[key, "words"]), per(total[key, "fields"], total[key, "parts"]), per(total[key, "marked"], total[key, "words"]),
+                per(total[key, "marked"], total[key, "parts"]), key[0])
                for key in sorted({k for k, _ in total})]
     return rows, agreement, summary
 
@@ -206,7 +231,26 @@ def build(tree: Path, out: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     for name, cols, r in (("profile", PROFILE, rows), ("agreement", AGREEMENT, agreement), ("summary", SUMMARY, summary)):
         write(out / f"{name}.parquet", cols, r)
-    return {"profile": len(rows), "agreement": len(agreement), "summary": len(summary)}
+    col = {n: i for i, n in enumerate(SUMMARY)}
+    shown = {}                              # the rows of every word, of the nouns and of the verbs, for the record of how a text was measured
+    for r in summary:
+        if not r[col["form group"]] and not r[col["pronoun kind"]] and r[col["class"]] in (0, 10, 20):
+            shown[f"text {r[0]}, language {r[1]}, class {r[2]}"] = {str(F[n]): r[col[n]] for n in SUMMARY[5:-1]}
+    return {"profile": len(rows), "agreement": len(agreement), "summary": len(summary), "method": METHOD, "summary rows of every word (class 0), nouns (10) and verbs (20)": shown}
+
+
+def ship(root: Path) -> None:
+    """The written method and the plain values, into a release that has a profile: profile-method.md and numbers/plain.tsv"""
+    (root / "profile-method.md").write_text(METHOD_FILE.read_text())
+    with open(root / "numbers" / "plain.tsv", "x", encoding="utf-8") as f:
+        f.write("field\tvalue\n" + "".join(f"{k}\t{v}\n" for k, vs in sorted(N.PLAIN.items()) for v in vs))
+
+
+def record(code: str, tree: str, choices: dict) -> dict:
+    """What a release says of how its texts were measured (profile_method.md, part B)"""
+    return {"method": METHOD, "program": "geza datasets/macula/numbered_tree/profile.py", "commit": code, "tree": tree,
+            "fields counted": list(GRAMMAR), "plain values": {str(k): list(v) for k, v in sorted(N.PLAIN.items())},
+            "pairs needed for 'whose'": PAIRS, "the choices the method leaves open, as taken here": choices}
 
 
 if __name__ == "__main__":

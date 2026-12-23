@@ -250,9 +250,17 @@ def main() -> None:
     names = (a.out / "numbers/names.en.tsv").read_text()
     (a.out / "numbers/numbers.tsv").write_text("".join("\t".join(l.split("\t")[:3]) + "\n" for l in names.splitlines()))
     (a.out / "numbers/fields.tsv").write_text("field\ttable\n" + "".join(f"{k}\t{kind}\n" for k, (_, kind, _) in sorted(registry.FIELD.items())))
+    profile.ship(a.out)                                     # the written method and the plain values (v0.2)
+    choices = {"J1 what a part is": "the cut of hebrew-nt-source: a written word's parts as MACULA Hebrew cuts the Tanakh's (a joining word, a preposition, an article, an object mark or a particle before the stem, a pronoun or a directional ending after it); each is a row with field 40",
+               "J2 values the table does not write": "fields 14 to 18 are not of this language as analysed; a field a model was not sure of may be 0",
+               "word classes, roles and heads": "a model's (hebrew-nt-analysis), not a source's analysis by hand; the head of a word is its field 76, with fields 84 and 85; field 77 says how sure"}
+    record = {name: {**profile.record(code, f"bcv-commons/hebrew-nt-numbered-trees-model {a.version}, {name}/words.parquet and groups.parquet", choices),
+                     "figures": fig[name]["profile"]["summary rows of every word (class 0), nouns (10) and verbs (20)"]} for name in TEXTS}
+    for name in TEXTS:
+        fig[name]["profile"] = {k: fig[name]["profile"][k] for k in ("profile", "agreement", "summary")}
     build = {"dataset": "bcv-commons/hebrew-nt-numbered-trees-model", "version": a.version, "built": datetime.date.today().isoformat(), "code": code,
              "inputs": {"hebrew-nt-source": f"{SOURCE[0]} {SOURCE[1]}", "hebrew-nt-analysis": ANALYSIS[0], "numbered-trees": trees["version"], "shared-ids": shared["version"]},
-             "texts": {name: number for name, (_, number) in TEXTS.items()}, "ties by rule and slot": dict(sorted(slot.items())), "figures": fig}
+             "texts": {name: number for name, (_, number) in TEXTS.items()}, "ties by rule and slot": dict(sorted(slot.items())), "figures": fig, "profile record": record}
     (a.out / "build.json").write_text(json.dumps(build, indent=1, ensure_ascii=False) + "\n")
     card = CARD.read_text()
     marks = {"VERSION": a.version, "DATE": build["built"], "CODE": code, "TREES": trees["version"], "SHARED": shared["version"], "SOURCE": f"{SOURCE[0]} (`{SOURCE[1]}`)",

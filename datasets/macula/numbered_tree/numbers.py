@@ -15,6 +15,7 @@ WORD_CLASS = {
     40: ("article / determiner", "DET"),
     50: ("preposition", "ADP"), 51: ("joining word", "CCONJ SCONJ"), 52: ("particle", "PART"), 53: ("call word", "INTJ"),
     90: ("other", "X"),
+    91: ("tied to no word of the source", ""),      # added 2026-12-23 (geza, lashon): in the summary of a text without word classes of its own
 }
 
 # A group above words: 100 + the class of its head word; then clause, a run of joined parts, and the sentence.
@@ -109,6 +110,18 @@ BOOK[86] = ("ESB", "")
 SOURCE_TIE = {n: (code, "") for n, code in enumerate(
     "PRED SBJ OBJ ATR ADV PNOM OCOMP APOS COORD AuxP AuxC AuxY AuxZ AuxX AuxG AuxK ExD MWE MWE2 CO GAP UNLINKED "
     "PRED_CO SBJ_CO OBJ_CO ATR_CO ADV_CO PNOM_CO OCOMP_CO APOS_CO ExD_CO MWE_CO AuxY_CO UNLINKED_CO".split(), 1)}
+# The plain value of a field (field: values): the one a language most often leaves without a piece of its own. A field with its plain value is carried
+# (fields 55, 88) but not marked (fields 89, 90). A convention, not a finding: profile_method.md, J3. Not in it: tense, degree, verb form (no value of
+# them is plain in every text; the positive degree is not written at all). Added 2026-12-23 (geza, on lashon's request).
+PLAIN = {11: (3,), 12: (1,), 13: (1,), 14: (1,), 16: (1,), 17: (1,), 19: (1,), 20: (1, 25)}
+# How a rule found a word's head in a source that draws its tree in another way (numbered_tree/glaux_heads.py). Added 2026-12-23 (lashon).
+HEAD_FOUND = {1: ("the source's own head, kept", ""), 2: ("a preposition: on what it introduces", ""), 3: ("what a preposition introduces: in the preposition's place", ""),
+              4: ("beside what a preposition introduces: on it", ""), 5: ("a subordinating word: on what it introduces", ""),
+              6: ("what a subordinating word introduces: in its place", ""), 7: ("beside what a subordinating word introduces: on it", ""),
+              8: ("a joining word: on the joined part after it", ""), 9: ("the first joined part: in the place of the whole run", ""),
+              10: ("a later joined part: on the first", ""), 11: ("a word shared by joined parts: on the first", ""),
+              12: ("the predicate or subject of a word the source supplies: in its place", ""), 13: ("beside a word the source supplies: on what took its place", ""),
+              14: ("outside the source's tree: on the sentence's verb", "")}
 PRONOUN_KIND = {1: ("personal", "Prs"), 2: ("demonstrative", "Dem"), 3: ("relative", "Rel"), 4: ("interrogative", "Int"), 5: ("indefinite", "Ind")}      # as the source names them
 
 TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_CLASS, "role": ROLE, "relation": RELATION,
@@ -116,7 +129,7 @@ TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_C
           "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD,
           "count kind": COUNT_KIND, "count basis": COUNT_BASIS, "part of word": PART_OF_WORD, "verb form": VERB_FORM, "form group": FORM_GROUP,
           "how carried": HOW_CARRIED, "whose": WHOSE, "side": SIDE, "own kind": OWN_KIND, "of whom": OF_WHOM, "basis": BASIS, "shape": SHAPE,
-          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE, "book": BOOK, "source's tie": SOURCE_TIE}
+          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE, "book": BOOK, "source's tie": SOURCE_TIE, "head found": HEAD_FOUND}
 
 
 def number(table: dict, name) -> int:

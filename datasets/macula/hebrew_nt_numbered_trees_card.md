@@ -41,7 +41,9 @@ Salkinson and Ginsburg's and Delitzsch's Hebrew New Testaments, one row per word
 | `groups.parquet` | @S_C@ | @D_C@ | clause (the only groups here) |
 | `profile.parquet`, `agreement.parquet`, `summary.parquet` | @S_PROF@, @S_AGREE@, @S_SUM@ | @D_PROF@, @D_AGREE@, @D_SUM@ | what each word class carries, made by the program of bcv-commons/numbered-trees and described in its card. Here "the word it hangs on" is field 76 |
 
-`numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees. English is only in `names.en.tsv`.
+**New in v0.2.** `summary` gains fields 88 to 96, the indices of synthesis as numbered-trees v0.5 defines them (its card, and `profile-method.md` here: the method, written apart from the program). `numbers/plain.tsv` lists the plain value of a field. `build.json`, "profile record", says how each of the two texts was measured. No cell of v0.1 is changed; `words`, `groups`, `profile` and `agreement` are the same files.
+
+`profile-method.md` is the method of the profile and of the indices of synthesis; `numbers/plain.tsv` the plain values it uses. `numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees. English is only in `names.en.tsv`.
 
 All columns are whole numbers; a column's name is its field number; `0` means "none" or "not known". Fields of `words`: @FIELDS@. Of `groups`: @GFIELDS@.
 

@@ -19,7 +19,7 @@ TABLE = {1: "language", 2: "word class", 3: "group class", 4: "role", 5: "relati
          21: "part of word", 22: "verb form", 23: "form group", 24: "how carried", 25: "whose", 26: "side",      # 21 to 26 added 2026-12-23 (geza): what a word carries
          27: "own kind", 28: "of whom", 29: "basis", 30: "shape", 31: "next subject",        # 27 to 31 added 2026-12-23 (geza): the trees of translations (lashon)
          32: "pronoun kind",                                                                  # added 2026-12-23 (geza)
-         33: "text", 34: "elsewhere in the tree", 35: "book", 36: "source's tie"}                                                                          # added 2026-12-23 (geza): the owner's decision, a row says its text
+         33: "text", 34: "elsewhere in the tree", 35: "book", 36: "source's tie", 37: "head found"}                                                                          # added 2026-12-23 (geza): the owner's decision, a row says its text
 ID, COUNT, OTHER, A_FIELD = -1, -2, -3, -4
 KIND = {ID: "the number of a word, a group or a rule", COUNT: "a count or a place", OTHER: "other", A_FIELD: "the number of a field"}      # -4 added 2026-12-23
 
@@ -69,7 +69,7 @@ FIELD = {
     # 75: the old Greek translation's dictionary word beside the Tanakh tree (lashon, 2026-12-23): field 6 is in the Greek tree's numbering
     75: ("source's number", OTHER, "the number the source itself gives, where field 6 is not that number; 0: field 6 is the source's"),
     # 76, 77: a text whose analysis gives each word part its head and no groups (the two Hebrew New Testaments), added 2026-12-23 (geza)
-    76: ("hangs on", ID, "the word a word hangs on; fields 9 and 10 name the tie"), 77: ("sure of a thousand", COUNT, "how sure a model is of what a row hangs on (field 76 of a word, field 3 of a group), 0 to 1000"),
+    76: ("hangs on", ID, "the word a word hangs on; fields 9 and 10 name the tie"), 77: ("sure of a thousand", COUNT, "how sure a model is of what a row hangs on (field 76 of a word, field 3 of a group), 0 to 1000; where a rule gave the head (fields 76, 86): the share of same heads in the row's kind of case on the text the rule was measured on"),
     # 78 to 83: a text whose ids do not say a word's place, and whose source draws its tree in its own way (the Septuagint, GLAUx), added 2026-12-23 (geza)
     78: ("book", 35, "the book a row stands in"), 79: ("chapter", COUNT, "in the text's own numbering"), 80: ("verse", COUNT, "in the text's own numbering"),
     81: ("place in verse", COUNT, "its place among the words of its verse, from 1"),
@@ -77,6 +77,17 @@ FIELD = {
     # 84, 85: with field 76 in a tree that has groups (lashon, 2026-12-23): a word that leads its group has its role and relation on the group, not on itself
     84: ("role where it hangs", 4, "a word's role toward the word in field 76: that of the highest group the word leads; its own (field 9) where it leads none"),
     85: ("relation where it hangs", 5, "its relation there, likewise (field 10)"),
+    # 86, 87: a head found by a rule from a source that draws its tree in another way (the Septuagint), added 2026-12-23 (geza, on lashon's word)
+    86: ("rule's head, not settled", ID, "the head a rule gives where its kind of case did not reach the line for field 76; an id of the row's own text"),
+    87: ("how the head was found", 37, "the part of the rule that gave the head in field 76 or 86, or left the word without one"),
+    # 88 to 96: the indices of synthesis on a summary row, added 2026-12-23 (geza, on lashon's request); the method is numbered_tree/profile_method.md
+    88: ("stem's fields in all", COUNT, "fields carried by the stems alone, summed over the words (field 55 without the parts written into the words)"),
+    89: ("marked fields in all", COUNT, "field 55 without the fields that have their plain value (numbers/plain.tsv)"),
+    90: ("stem's marked fields in all", COUNT, "field 88 without the fields that have their plain value"),
+    91: ("fields per word", COUNT, "of a thousand: 1000 x field 55 / field 45"), 92: ("parts per word", COUNT, "of a thousand: 1000 x field 57 / field 45"),
+    93: ("fields per part", COUNT, "of a thousand: 1000 x field 55 / field 57"), 94: ("marked fields per word", COUNT, "of a thousand: 1000 x field 89 / field 45"),
+    95: ("marked fields per part", COUNT, "of a thousand: 1000 x field 89 / field 57"),
+    96: ("text of the class", 33, "the text whose word classes a summary row's classes are: its own text, or the source text that the words of a text without word classes are tied to"),
     73: ("text of leans on", 33, "the source text that the id in field 60 belongs to"), 74: ("text of also leans on", 33, "the source text that the id in field 61 belongs to"),
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3

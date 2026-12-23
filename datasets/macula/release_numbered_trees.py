@@ -64,6 +64,12 @@ def against(before: Path, out: Path, text: str) -> dict:
     return changed
 
 
+def index(prof: dict, cls: int, field: int) -> str:
+    """an index of a text's main language (the one with the most words) for a word class, as a number with two decimals"""
+    rows = [r for k, r in prof["summary rows of every word (class 0), nouns (10) and verbs (20)"].items() if k.endswith(f"class {cls}")]
+    return f"{max(rows, key=lambda r: r['45'])[str(field)] / 1000:.2f}"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", required=True)
@@ -110,9 +116,20 @@ def main() -> None:
     (a.out / "numbers" / "numbers.tsv").write_text("".join("\t".join(r) + "\n" for r in rows))       # the numbers alone: no word of any language but the header
     kinds = "".join(f"{k}\t{kind}\n" for k, (_, kind, _) in sorted(registry.FIELD.items()))
     (a.out / "numbers" / "fields.tsv").write_text("field\ttable\n" + kinds)                          # a field's table; -1 an id, -2 a count, -3 other, -4 a field's number
+    profile.ship(a.out)                                     # the written method and the plain values (v0.5)
+    choices = {
+        "greek": {"J1 what a part is": "every row is a written word of one part (the table has no field 40)",
+                  "J2 values the table does not write": "the positive degree (field 18 is 0); fields 19, 20 and 41 are not of this language",
+                  "word classes, roles and heads": "MACULA Greek's analysis, by hand; the head of a word is read from the groups (field 76 says the same)"},
+        "tanakh": {"J1 what a part is": "MACULA Hebrew's cut of a written word into its morphemes: a joining word, a preposition, an article, an object mark or a particle before the stem, a pronoun or a directional ending after it; each is a row with field 40",
+                   "J2 values the table does not write": "fields 14, 15, 16, 17 and 18 are not of these languages as the source analyses them; the stem (20) and the verb form (41) carry what tense, voice and mood carry in Greek",
+                   "word classes, roles and heads": "MACULA Hebrew's analysis, by hand; the head of a word is read from the groups (field 76 says the same)"}}
+    record = {text: {**profile.record(code, f"bcv-commons/numbered-trees {a.version}, {FOLDER[text]}/words.parquet and groups.parquet", choices[text]),
+                     "figures": prof[text]["summary rows of every word (class 0), nouns (10) and verbs (20)"]} for text in FOLDER}
     build = {"dataset": "bcv-commons/numbered-trees", "version": a.version, "built": datetime.date.today().isoformat(), "code": code,
              "inputs": {"shared-ids": shared["version"], "greek": fig["greek"]["source"], "tanakh": fig["tanakh"]["source"]},
-             "fields": fields, "figures": fig, "profile rows": prof}
+             "fields": fields, "figures": fig, "profile rows": {t: {k: p[k] for k in ("profile", "agreement", "summary")} for t, p in prof.items()},
+             "profile record": record}
     if a.before:
         build["cells changed against " + json.loads((a.before / "build.json").read_text())["version"]] = moved
     filled = lambda text, field: sum(1 for v in pq.read_table(a.out / FOLDER[text] / "words.parquet", columns=[str(field)]).column(0).to_pylist() if v)
@@ -145,6 +162,8 @@ def main() -> None:
                  "OG_NOROW": og["words with a Greek word that has no number in the source: no row"],
                  **{f"{x}_{name}": prof[text][k] for x, text in (("G", "greek"), ("T", "tanakh"))
                     for k, name in (("profile", "PROF"), ("agreement", "AGREE"), ("summary", "SUM"))},
+                 **{f"{x}_{name}": index(prof[text], cls, f) for x, text in (("G", "greek"), ("T", "tanakh"))
+                    for name, cls, f in (("I91", 0, 91), ("I92", 0, 92), ("I93", 0, 93), ("I94", 0, 94), ("V91", 20, 91), ("N91", 10, 91))},
                  "G_WF": " ".join(fields["greek"]["words"]), "G_GF": " ".join(fields["greek"]["groups"]),
                  "T_WF": " ".join(fields["tanakh"]["words"]), "T_GF": " ".join(fields["tanakh"]["groups"])}.items():
         card = card.replace(f"@{k}@", f"{v:,}" if isinstance(v, int) else v)
