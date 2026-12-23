@@ -34,7 +34,7 @@ import pyarrow.parquet as pq
 from macula import release_guard
 from macula.numbered_tree import numbers as N
 from macula.numbered_tree import glaux_heads as gh
-from macula.numbered_tree import registry
+from macula.numbered_tree import profile, registry
 from macula.numbered_tree import tree as nt
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -322,6 +322,15 @@ def main() -> None:
                "by class": dict(sorted(collections.Counter(r[col["class"]] for r in rows).items())),
                "by the source's tie": {N.SOURCE_TIE[t][0]: n for t, n in sorted(collections.Counter(r[col["source's tie"]] for r in rows).items())}}
     sums = lambda d, pat: hashlib.sha256("".join(hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(d.glob(pat))).encode()).hexdigest()   # noqa: E731
+    # what each word class carries, and the indices of synthesis (v0.3): the program and method of numbered-trees; a word's head is its field 76
+    prof = profile.build(a.out, a.out)
+    profile.ship(a.out)
+    record = {**profile.record(code, f"bcv-commons/septuagint-numbered-trees {a.version}, words.parquet and groups.parquet", {
+        "J1 what a part is": "every row is a written word of one part (the table has no field 40)",
+        "J2 values the table does not write": "the positive degree (field 18 is 0); fields 19, 20 and 41 are not of this language",
+        "word classes, roles and heads": "GLAUx's analysis, by machine for 97 words of 100 (field 65 says which); the head of a word is its field 76, which is written only "
+                                         "where the head rule is settled, with fields 84 and 85; the unsettled head of field 86 is not read, so `agreement` and `whose` rest on the settled heads alone"}),
+              "figures": prof["summary rows of every word (class 0), nouns (10) and verbs (20)"]}
     build = {"dataset": "bcv-commons/septuagint-numbered-trees", "version": a.version, "built": datetime.date.today().isoformat(), "code": code, "text": TEXT,
              "inputs": {"GLAUx files 0527-*.xml (sha256 of their sha256s)": sums(LXX / "glaux", "0527-*.xml"),
                         "lxx-glaux.db": hashlib.sha256((LXX / "lxx-glaux.db").read_bytes()).hexdigest(),
@@ -329,7 +338,7 @@ def main() -> None:
                         "lexeme-spine-macula.db": hashlib.sha256(LINKS.read_bytes()).hexdigest(),
                         "numbered-trees": json.loads((a.trees / "build.json").read_text()).get("version", ""),
                         "shared-ids septuagint_words.parquet": hashlib.sha256((a.shared_ids / "numbers" / "septuagint_words.parquet").read_bytes()).hexdigest()},
-             "figures": figures}
+             "figures": figures, "profile rows": {k: prof[k] for k in ("profile", "agreement", "summary")}, "profile record": record}
     (a.out / "build.json").write_text(json.dumps(build, indent=1, ensure_ascii=False) + "\n")
     card = CARD.read_text()
     marks = {"VERSION": a.version, "DATE": build["built"], "CODE": code, "W": len(rows), "BOOKS": len(books), "S": len(groups), "S_HAND": figures["sentences analysed by hand"],
@@ -355,6 +364,9 @@ def main() -> None:
              "GEN_MACH_KEEP": f"{100 * head_rule['Genesis, by hand against by machine']['by machine ']:.1f}", "GEN_APART": f"{apart:.3f}",
              "KINDS": "\n".join(f"| {N.HEAD_FOUND[k['how']][0]} | {k[chr(71) + 'LAUx' + chr(39) + 's tie']} | {k['words on the New Testament']:,} | {k['of a thousand (field 77)'] / 10:.1f} % | "
                                 f"{'76' if k['settled'] else '86'} | {k['words in the Septuagint']:,} |" for k in head_rule["kinds of case"] if k["words in the Septuagint"] >= 5000),
+             "PROF": prof["profile"], "AGREE": prof["agreement"], "SUM": prof["summary"],
+             **{name: f"{record['figures'][f'text {TEXT}, language 3, class {cls}'][str(f)] / 1000:.2f}"
+                for name, cls, f in (("I91", 0, 91), ("I94", 0, 94), ("V91", 20, 91), ("N91", 10, 91))},
              "W_DNT": books[BOOK[SECOND_DANIEL]], "W_DAN": books[BOOK["DAN"]],
              "FIELDS": " ".join(str(registry.BY_NAME[f]) for f in FIELDS), "GFIELDS": " ".join(str(registry.BY_NAME[f]) for f in GROUP_FIELDS)}
     for k, v in marks.items():

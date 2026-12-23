@@ -16,6 +16,12 @@ configs:
     data_files: groups.parquet
   - config_name: ties
     data_files: ties.parquet
+  - config_name: profile
+    data_files: profile.parquet
+  - config_name: agreement
+    data_files: agreement.parquet
+  - config_name: summary
+    data_files: summary.parquet
 ---
 
 # The Septuagint as numbered words
@@ -35,6 +41,9 @@ Every word of the Septuagint as a row of numbers, in the style of bcv-commons/nu
 | `words.parquet` | @W@ | word, in @BOOKS@ books |
 | `groups.parquet` | @S@ | sentence (the only groups in this step) |
 | `ties.parquet` | @T@ | tie of a Septuagint word to a word part of the Tanakh |
+| `profile.parquet`, `agreement.parquet`, `summary.parquet` | @PROF@, @AGREE@, @SUM@ | what each word class carries, and the indices of synthesis (new in v0.3; below) |
+| `profile-method.md` | | how these three are measured: the method, apart from the program |
+| `numbers/plain.tsv` | | the plain value of a field (field, value): carried, but not marked |
 
 `numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees. English is only in `names.en.tsv`; a book's name there is its usual three-letter code.
 
@@ -116,6 +125,14 @@ The kinds of case with 5,000 words or more here:
 **Role and relation (fields 84, 85)** are turned from GLAUx's tie, the word's class and its case, by a table read off the New Testament: the role and relation MACULA's tree mostly gives such a word. They are written only where that is so for 9 words of 10 or more (on 50 or more): for @ROLE_GIVEN@ % of the New Testament's words with a settled head, and the same as MACULA's for @ROLE_SAME@ % of those. GLAUx's `ATR` covers an article, a describing word and a genitive, which are three relations here; class and case tell most of them apart. All tables are in `build.json` ("head rule").
 
 **Read the figures as a best case.** They are from text GLAUx analysed by hand, on rows a machine analysed: GLAUx's New Testament is nearly all by hand, its Septuagint nearly all by machine (field 65). In the New Testament's few machine-analysed sentences (@NT_MACH@ words) the rule's head is MACULA's for @NT_MACH_SAME@ %. A count that needs no judge: Genesis is the one book GLAUx analysed partly by hand (@GEN_HAND@ words) and partly by machine (@GEN_MACH@). The settled kinds hold @GEN_HAND_KEEP@ % of the words in the first and @GEN_MACH_KEEP@ % in the second, and the two spreads over all kinds are @GEN_APART@ apart (0 the same, 1 nothing shared). The rule is not bent toward MACULA where the two sources read a sentence differently (MACULA hangs a noun on the participle that says something of it, GLAUx on the main verb; a "for" at the head of a sentence): those stay as differences in the figure.
+
+## What each word class carries (new in v0.3)
+
+`profile`, `agreement` and `summary` are made by the program of bcv-commons/numbered-trees, in its form and by its method (`profile-method.md` here; the columns are described in that dataset's card). So the Septuagint stands beside the Greek New Testament and the Tanakh column for column. No cell of `words`, `groups` or `ties` is changed.
+
+- **`summary`** needs nothing but the words. Fields carried per word (field 91): @I91@ for any word, @V91@ for a verb, @N91@ for a noun; on marked fields (94, plain values such as the singular or the third person left out) @I94@ for any word. Every word is one part here (parts per word 1.00): no source cuts a Greek word.
+- **`profile` and `agreement`** also read the word a word hangs on. That is field 76, which is written only where the head rule is settled (above); the unsettled head of field 86 is not read. So the pairs behind "whose" are the pairs of settled heads, and a word beside (an article, a preposition) is counted on its noun only where its head is settled. The kinds that are settled are the ones these tables read most: an article and a describing word on their noun, a subject on its verb.
+- `build.json`, "profile record", says how the text was measured: the method's number, the program and commit, the choices the method leaves open as taken here.
 
 ## What to know before using it
 
