@@ -65,10 +65,22 @@ COUNT_KIND = {1: ("a number", ""), 2: ("a few", ""), 3: ("many", ""), 4: ("a ran
 COUNT_BASIS = {1: ("singular", ""), 2: ("numeral", ""), 3: ("quantifier", ""), 4: ("coordination", ""), 5: ("group", ""), 6: ("tracked", ""), 7: ("collective", ""),
                8: ("negative", ""), 9: ("dual", ""), 10: ("majesty", "")}
 
+# What a word carries (the profile of a tree, profile.py), added 2026-12-23 (geza) on lashon's request
+PART_OF_WORD = {1: ("the stem (the word's main part)", ""), 2: ("before the stem", ""), 3: ("after the stem", ""), 4: ("inside the stem", "")}
+VERB_FORM = {k: (name, "") for k, name in enumerate(("qatal", "yiqtol", "wayyiqtol", "weqatal", "imperative", "jussive", "cohortative", "infinitive construct",
+                                                     "infinitive absolute", "participle active", "participle passive"), 1)}      # Hebrew and Aramaic, as the source names them
+FORM_GROUP = {1: ("with person (finite)", "Fin"), 2: ("participle", "Part"), 3: ("infinitive", "Inf")}
+HOW_CARRIED = {1: ("a part of its own in the written word (a row of the tree)", ""), 2: ("in the word's own form, together with other fields", ""),
+               3: ("in the word's own form, alone", ""), 4: ("by the choice of stem or pattern", ""), 5: ("on a word beside it", ""),
+               6: ("in the word's own form (together with others or alone: not told)", ""), 7: ("inside another part of the written word, without letters of its own", "")}
+WHOSE = {1: ("the word's own", ""), 2: ("copied from another word", "")}
+SIDE = {1: ("the word hangs on the other", ""), 2: ("the other hangs on the word", "")}
+
 TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_CLASS, "role": ROLE, "relation": RELATION,
           "clause kind": CLAUSE_KIND, "clause type": CLAUSE_TYPE, "person": PERSON, "number": NUMBER, "gender": GENDER, "case": CASE, "tense": TENSE,
           "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD,
-          "count kind": COUNT_KIND, "count basis": COUNT_BASIS}
+          "count kind": COUNT_KIND, "count basis": COUNT_BASIS, "part of word": PART_OF_WORD, "verb form": VERB_FORM, "form group": FORM_GROUP,
+          "how carried": HOW_CARRIED, "whose": WHOSE, "side": SIDE}
 
 
 def number(table: dict, name) -> int:

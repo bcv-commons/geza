@@ -27,7 +27,7 @@ LANGUAGE = {"H": 1, "A": 2}
 MARKS = {"person": N.PERSON, "number": N.NUMBER, "gender": N.GENDER, "state": N.STATE, "stem": N.STEM}
 NAMES = {"both": "common"}
 NONE = ("unknown: x", "unknown: v")
-WORD_COLUMNS = greek.WORD_COLUMNS[:10] + tuple(MARKS)
+WORD_COLUMNS = greek.WORD_COLUMNS[:10] + tuple(MARKS) + ("part of word", "verb form")         # the last two from 2026-12-23
 NODE_COLUMNS = greek.NODE_COLUMNS + ("article",)
 
 
@@ -39,7 +39,7 @@ def _kids(el) -> list:
 def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
     """numbers: {first part of a name of several written words: its dictionary number} (tree.hebrew_numbers); the lowfat files do not say it"""
     t = greek.Tree()
-    t.agree, t.hidden, t.starts = collections.Counter(), 0, {}
+    t.agree, t.hidden, t.starts, t.suffix = collections.Counter(), 0, {}, set()
 
     def word(el, parent, sentence, r):
         wid = int(el.get(XML_ID)[1:])
@@ -54,6 +54,11 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
             v = el.get(a) or ""
             own[a] = N.number(table, NAMES.get(v, v))
             t._note(a, v if v and v not in NONE and not own[a] else None)
+        form = el.get("type") if el.get("pos") == "verb" else ""
+        own["verb form"] = N.number(N.VERB_FORM, form)
+        t._note("verb form", form if form and not own["verb form"] else None)
+        if el.get("pos") == "suffix":
+            t.suffix.add(wid)
         t.words.append(dict(id=wid, sentence=sentence, parent=parent, position=0, language=LANGUAGE[el.get("lang")], lexeme=int(m[1]) if m else 0,
                             sub=ord(m[2]) - 96 if m and m[2] else 0, **{"class": c}, role=ROLE.get(r, 0), relation=0, **own))
         t.by_id[wid] = t.words[-1]
@@ -157,8 +162,19 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
                 continue
             parts = [visit(k, sid, sid, k.get("role") or "") for k in kids]
             t.nodes[sid - 1].update(head=parts[0]["head"], first=min(p["first"] for p in parts), last=max(p["last"] for p in parts))
+    written = collections.defaultdict(list)
     for n, w in enumerate(sorted(t.words, key=lambda w: w["id"]), 1):          # a part's id is its place in the text
         w["position"] = n
+        written[w["id"] // 10].append(w)
+    t.stems = collections.Counter()
+    for parts in written.values():      # the stem of a written word: its last part that the source does not call a suffix, and that is no article
+        own = [i for i, w in enumerate(parts) if w["id"] not in t.suffix]               # (the Aramaic article stands after its noun); the parts before and after it
+        stem = next((i for i in reversed(own) if parts[i]["class"] != 40), own[-1] if own else 0)
+        for i, w in enumerate(parts):
+            w["part of word"] = 1 if i == stem else 2 if i < stem else 3
+        t.stems["written words"] += 1
+        t.stems["of suffixes alone" if parts[stem]["id"] in t.suffix else "a suffix before the stem" if any(w["id"] in t.suffix for w in parts[:stem]) else
+                "an article after the stem" if any(w["class"] == 40 for w in parts[stem + 1:]) else "plain"] += 1
     return t
 
 

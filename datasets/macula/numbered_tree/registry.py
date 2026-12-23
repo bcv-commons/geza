@@ -15,9 +15,10 @@ from . import numbers
 
 TABLE = {1: "language", 2: "word class", 3: "group class", 4: "role", 5: "relation", 6: "clause kind", 7: "clause type", 8: "person", 9: "number", 10: "gender",
          11: "case", 12: "tense", 13: "voice", 14: "mood", 15: "degree", 16: "state", 17: "stem",
-         18: "clause mood", 19: "count kind", 20: "count basis"}          # 18 to 20 added 2026-12-22 (geza), for the layers beside the trees
-ID, COUNT, OTHER = -1, -2, -3
-KIND = {ID: "the number of a word, a group or a rule", COUNT: "a count or a place", OTHER: "other"}
+         18: "clause mood", 19: "count kind", 20: "count basis",          # 18 to 20 added 2026-12-22 (geza), for the layers beside the trees
+         21: "part of word", 22: "verb form", 23: "form group", 24: "how carried", 25: "whose", 26: "side"}      # 21 to 26 added 2026-12-23 (geza): what a word carries
+ID, COUNT, OTHER, A_FIELD = -1, -2, -3, -4
+KIND = {ID: "the number of a word, a group or a rule", COUNT: "a count or a place", OTHER: "other", A_FIELD: "the number of a field"}      # -4 added 2026-12-23
 
 # field number: (English name, kind, what it is)
 FIELD = {
@@ -36,6 +37,19 @@ FIELD = {
     35: ("how many", COUNT, "how many a word refers to: the number itself (read field 36 first)"), 36: ("count kind", 19, ""), 37: ("count basis", 20, ""),
     38: ("counted from", ID, "a word whose referents were counted for this one"),
     39: ("at most", COUNT, "how many at most, where a range is said (field 35 has the least)"),
+    # 40, 41: two more fields of a word; 42 to 59: the profile of a tree (what each word class carries), added 2026-12-23 (geza) on lashon's request
+    40: ("part of word", 21, "where a written word is several rows: its stem, or a part before or after the stem"),
+    41: ("verb form", 22, "the form of a Hebrew or Aramaic verb, as the source names it"),
+    42: ("form group", 23, "of a verb: with person, participle or infinitive; 0: every word of the class"),
+    43: ("of part", 2, "the word class of the part or word that carries it; 0: the stem itself"),
+    44: ("field", A_FIELD, "the field a row is about; 0: the part or word itself"),
+    45: ("words", COUNT, "how many words the row is about"), 46: ("carrying", COUNT, "how many of them carry it"),
+    47: ("how carried", 24, ""), 48: ("whose", 25, ""), 49: ("from role", 4, "the role of the word it is copied from"),
+    50: ("from relation", 5, "the relation by which the word hangs on the word it is copied from"), 51: ("place", 21, "the place of what carries it"),
+    52: ("pairs", COUNT, "pairs of words that both carry the field"), 53: ("same", COUNT, "pairs with the same value"), 54: ("side", 26, ""),
+    55: ("fields in all", COUNT, "fields carried, summed over the words"), 56: ("most fields", COUNT, "the most fields one word carries"),
+    57: ("parts in all", COUNT, "parts written into the words, summed"), 58: ("most parts", COUNT, "the most parts written into one word"),
+    59: ("same by chance", COUNT, "pairs that would have the same value if the two words' values had nothing to do with each other"),
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3
 BY_NAME = {name: k for k, (name, _, _) in FIELD.items()}

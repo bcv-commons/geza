@@ -213,9 +213,10 @@ def build(out: Path, shared: Path, text: str = "greek"):
     meta["who leads a run of joined parts"] = dict(tree.runs)
     if text == "greek":
         meta["cells changed by the fuller files"] = len(changes)
+        meta["pronouns whose person is read from the source's form code"] = tree.pronoun_persons
     else:
         agree = hebrew.against_source(tree)
-        meta.update({"articles hidden in a preposition (no word here)": tree.hidden, "names of several written words (a group each)": tree.names,
+        meta.update({"stems of written words": dict(tree.stems), "articles hidden in a preposition (no word here)": tree.hidden, "names of several written words (a group each)": tree.names,
                      "the source's head mark against ours": dict(tree.named), "sentences whose one group without class or rule is the sentence itself": tree.merged,
                      "heads as the source names them": [sum(a for a, _ in agree.values()), sum(b for _, b in agree.values())]})
     (out / "build.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")

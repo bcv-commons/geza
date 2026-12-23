@@ -34,6 +34,7 @@ class Tree:
 
     def __init__(self):
         self.words, self.nodes, self.rules, self.unknown, self.by_id = [], [], {}, {}, {}
+        self.pronoun_persons = 0
         self.cats = {}              # group: MACULA's category
         self.fixed = set()          # groups whose class is MACULA's category, not that of the head (preposition groups)
 
@@ -76,6 +77,10 @@ class Tree:
                 k = PERSONS.get(v, 0) if a == "person" else N.number(table, NAMES.get(v, v))
                 self._note(a, v if v and not k else None)
                 marks[a] = k
+            said = re.match(r"[A-Z]-([123])", el.get("morph") or "") if cls == 12 and not marks["person"] else None
+            if said:            # the source says a pronoun's person only in its form code (P-1GS: first person), 2026-12-23
+                marks["person"] = int(said[1])
+                self.pronoun_persons += 1
             self.words.append(dict(id=wid, sentence=sentence, parent=parent, position=len(self.words) + 1, language=3,
                                    lexeme=int(m[1]) if m else 0, sub=(ord(m[2]) - 96) if m and m[2] else 0,
                                    **{"class": cls}, role=role, relation=0, **marks))
