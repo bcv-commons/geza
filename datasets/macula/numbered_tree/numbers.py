@@ -85,6 +85,11 @@ OF_WHOM = {1: ("the one who acts", ""), 2: ("the one acted on", ""), 3: ("the re
 BASIS = {1: ("an outside aligner", ""), 2: ("the tokenizer", ""), 3: ("a kit", ""), 4: ("a rule of the grammar", ""), 5: ("the source's shape", "")}
 SHAPE = {1: ("as the source group", ""), 2: ("the same members in another order", ""), 3: ("other members", "")}
 NEXT_SUBJECT = {1: ("the same", ""), 2: ("another", "")}
+# The texts, as bcv-commons/shared-ids numbers them (its texts.tsv); further source texts go on from 6. Values from LOCAL are no text of this table:
+# they are local to one file and named in its build.json (a translation), so that a source text and a local value are never mistaken for each other.
+TEXT = {1: ("Tanakh (Westminster Leningrad Codex)", ""), 2: ("Greek New Testament (Nestle 1904)", ""), 3: ("Septuagint", ""),
+        4: ("Hebrew New Testament, Salkinson-Ginsburg", ""), 5: ("Hebrew New Testament, Delitzsch", "")}
+LOCAL = 1000
 PRONOUN_KIND = {1: ("personal", "Prs"), 2: ("demonstrative", "Dem"), 3: ("relative", "Rel"), 4: ("interrogative", "Int"), 5: ("indefinite", "Ind")}      # as the source names them
 
 TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_CLASS, "role": ROLE, "relation": RELATION,
@@ -92,7 +97,7 @@ TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_C
           "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD,
           "count kind": COUNT_KIND, "count basis": COUNT_BASIS, "part of word": PART_OF_WORD, "verb form": VERB_FORM, "form group": FORM_GROUP,
           "how carried": HOW_CARRIED, "whose": WHOSE, "side": SIDE, "own kind": OWN_KIND, "of whom": OF_WHOM, "basis": BASIS, "shape": SHAPE,
-          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND}
+          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT}
 
 
 def number(table: dict, name) -> int:

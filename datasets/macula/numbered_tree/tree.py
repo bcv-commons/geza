@@ -196,6 +196,9 @@ def build(out: Path, shared: Path, text: str = "greek"):
     report = check.report(tree.words, tree.nodes)
     out.mkdir(parents=True, exist_ok=False)
     cols_w, cols_g = (greek.WORD_COLUMNS, greek_heads.NODE_COLUMNS) if text == "greek" else (hebrew.WORD_COLUMNS, hebrew.NODE_COLUMNS)
+    cols_w, cols_g = cols_w + ("text",), cols_g + ("text",)             # every row says its text (2026-12-23); the id's first digit says the same
+    for r in tree.words + tree.nodes:
+        r["text"] = number
     for name, rows, cols in (("words", tree.words, cols_w), ("groups", tree.nodes, cols_g)):
         with open(out / f"{name}.tsv", "w") as f:
             f.write("\t".join(registry.to_numbers(list(cols))) + "\n")

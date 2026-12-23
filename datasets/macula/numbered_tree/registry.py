@@ -18,7 +18,8 @@ TABLE = {1: "language", 2: "word class", 3: "group class", 4: "role", 5: "relati
          18: "clause mood", 19: "count kind", 20: "count basis",          # 18 to 20 added 2026-12-22 (geza), for the layers beside the trees
          21: "part of word", 22: "verb form", 23: "form group", 24: "how carried", 25: "whose", 26: "side",      # 21 to 26 added 2026-12-23 (geza): what a word carries
          27: "own kind", 28: "of whom", 29: "basis", 30: "shape", 31: "next subject",        # 27 to 31 added 2026-12-23 (geza): the trees of translations (lashon)
-         32: "pronoun kind"}                                                                  # added 2026-12-23 (geza)
+         32: "pronoun kind",                                                                  # added 2026-12-23 (geza)
+         33: "text"}                                                                          # added 2026-12-23 (geza): the owner's decision, a row says its text
 ID, COUNT, OTHER, A_FIELD = -1, -2, -3, -4
 KIND = {ID: "the number of a word, a group or a rule", COUNT: "a count or a place", OTHER: "other", A_FIELD: "the number of a field"}      # -4 added 2026-12-23
 
@@ -60,6 +61,9 @@ FIELD = {
     67: ("written form", ID, "the number of the form in the text's own list of forms"), 68: ("next subject", 31, ""),
     69: ("negation", COUNT, "1: the part says not"),
     70: ("pronoun kind", 32, "of a pronoun, as the source names it; in a profile 0: every pronoun"),     # added 2026-12-23 (geza), a further key of the profile (lashon)
+    # 71: every row says which text it belongs to (the owner's decision of 2026-12-23). The ids of a row (fields 1, 2, 3, 22, 23, 24, 27, 30, 31, 38) are ids
+    # of that text; fields 60 and 61 are ids of a source text. A source text: table 33. From 1000: a text local to the file, named in its build.json.
+    71: ("text", 33, "the text a row belongs to; from 1000: a text local to the file (its build.json names it)"),
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3
 BY_NAME = {name: k for k, (name, _, _) in FIELD.items()}

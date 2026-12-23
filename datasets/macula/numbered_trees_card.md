@@ -92,16 +92,18 @@ words.columns = [field[int(c)] for c in words.columns]      # id, sentence, pare
 | 40 | part of word | Tanakh (table 21): `1` the stem of a written word, `2` a part before it, `3` a part after it |
 | 41 | verb form | Tanakh (table 22): qatal, yiqtol, wayyiqtol ... as MACULA names them |
 | 70 | pronoun kind | a pronoun (table 32): personal, demonstrative, relative, interrogative, indefinite, as MACULA names them |
+| 71 | text | the text the row belongs to (table 33): `1` Tanakh, `2` Greek New Testament. Every id in a row is an id of that text |
 
 - Greek words have fields @G_WF@; Greek groups @G_GF@.
 - Tanakh words have fields @T_WF@; Tanakh groups @T_GF@.
 - Numbers are never changed or used again; new ones are only added.
 - `numbers/` holds the whole registry: also the fields of the layers beside the trees (31 to 39) and of trees of translations (60 to 69), which no file here uses.
 
-**New in v0.2.** Fields 40, 41 and 70, and the profile files. A Greek pronoun's person (field 11) is now read from MACULA's form code (`P-1GS`: first person), since MACULA says it nowhere else: @G_PRON@ pronouns. Every other cell of v0.1 is unchanged, and no row is added or gone.
+**New in v0.2.** Fields 40, 41, 70 and 71, and the profile files. A Greek pronoun's person (field 11) is now read from MACULA's form code (`P-1GS`: first person), since MACULA says it nowhere else: @G_PRON@ pronouns. Every other cell of v0.1 is unchanged, and no row is added or gone.
 
 - **The stem of a written word (field 40).** A Hebrew written word is several rows. Its stem is the last part that MACULA does not call a suffix and that is no article (the Aramaic article stands after its noun: @T_ARTAFTER@ words). @T_WRITTEN@ written words.
 - **Verb form (field 41)** is on @T_VFORM@ word parts: nearly every verb, and the other words that MACULA reads as a form of a verb (a participle used as a noun, an infinitive used as an adverb).
+- **Text (field 71)** is on every row of every file here. It says openly what an id's first digit says, and goes on where one digit ends: a file may hold rows of several texts, and in a tree of a translation the value is from 1000 and local to the file (its `build.json` names it).
 - **Pronoun kind (field 70)** is on @G_KIND@ Greek and @T_KIND@ Tanakh pronouns. A Hebrew suffix is a personal pronoun. Hebrew "this" and "that" are describing words in MACULA (class 30) and have no kind.
 
 ## How the tree is built
@@ -123,7 +125,7 @@ How much is packed into one word, stated for every word class. The three profile
 
 A written word is a stem with the parts before and after it; in the Greek tree every row is a written word. Its language and class are its stem's. Two finer keys: **form group** (field 42, table 23) for verbs: with person, participle, infinitive; **pronoun kind** (field 70) for pronouns. Rows with both keys `0` are every word of the class; the finer rows repeat some of them, so do not add them up.
 
-**`profile`**: one row for a language (5), class (8), form group (42), pronoun kind (70) and one way a word of it carries something.
+**`profile`**: one row for a text (71), language (5), class (8), form group (42), pronoun kind (70) and one way a word of it carries something.
 
 | Field | Name | |
 |---|---|---|
