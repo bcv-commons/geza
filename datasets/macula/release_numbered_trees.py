@@ -29,7 +29,7 @@ from macula.numbered_tree import tree as nt
 ROOT = Path(__file__).resolve().parents[2]
 CARD = Path(__file__).with_name("numbered_trees_card.md")
 FOLDER = {"greek": "greek-nt", "tanakh": "tanakh"}
-CHANGED = {"greek": {"words field 11"}, "tanakh": set()}         # v0.2: a Greek pronoun's person, read from the source's form code
+CHANGED = {"greek": set(), "tanakh": set()}                     # cells of the release before that may change (v0.2: {"words field 11"} for Greek; v0.3: none)
 BASES = {"greek": {"macula", "macula, by rule", "own, the clause line's", "own"}, "tanakh": {"macula", "macula, by rule", "macula, outermost"}}
 
 
@@ -97,6 +97,8 @@ def main() -> None:
             fields[text] = {name: table(work / f"{name}.tsv", a.out / folder / f"{name}.parquet") for name in ("words", "groups")}
             (a.out / folder / "rules.tsv").write_text((work / "rules.tsv").read_text())
             prof[text] = profile.build(work, a.out / folder)
+            if (work / "old_greek.tsv").exists():           # the old Greek translation's dictionary word, a file of its own (v0.3)
+                table(work / "old_greek.tsv", a.out / folder / "old_greek.parquet")
             if a.before:
                 moved[text] = against(a.before, a.out, text)
             said = (work / "names.en.tsv").read_text()
@@ -116,6 +118,7 @@ def main() -> None:
     filled = lambda text, field: sum(1 for v in pq.read_table(a.out / FOLDER[text] / "words.parquet", columns=[str(field)]).column(0).to_pylist() if v)
     (a.out / "build.json").write_text(json.dumps(build, indent=1, ensure_ascii=False) + "\n")
     g, t = fig["greek"], fig["tanakh"]
+    og = t["the old Greek translation's dictionary word"]
     pair = lambda x: f"{x[0]:,} of {x[1]:,}"
     lead = lambda m, k: sum(v for name, v in m["who leads a run of joined parts"].items() if name.startswith(k))
     card = CARD.read_text()
@@ -135,6 +138,11 @@ def main() -> None:
                  "G_PRON": g["pronouns whose person is read from the source's form code"], "T_WRITTEN": t["stems of written words"]["written words"],
                  "T_ARTAFTER": t["stems of written words"].get("an article after the stem", 0), "T_VFORM": filled("tanakh", 41),
                  "G_KIND": filled("greek", 70), "T_KIND": filled("tanakh", 70),
+                 "OG_ROWS": og["rows"], "OG_WORDS": og["words with a row"], "OG_SAME": og["the source's number is a word of the Greek tree"],
+                 "OG_FORM": og["not a word of the Greek tree: the number of the same form in the Greek New Testament"],
+                 "OG_NONE": og["not a word of the Greek tree, and its form does not settle it: no number"],
+                 "OG_NUMBERS": og["numbers of the source that are no word of the Greek tree"],
+                 "OG_NOROW": og["words with a Greek word that has no number in the source: no row"],
                  **{f"{x}_{name}": prof[text][k] for x, text in (("G", "greek"), ("T", "tanakh"))
                     for k, name in (("profile", "PROF"), ("agreement", "AGREE"), ("summary", "SUM"))},
                  "G_WF": " ".join(fields["greek"]["words"]), "G_GF": " ".join(fields["greek"]["groups"]),

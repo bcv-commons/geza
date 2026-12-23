@@ -164,6 +164,41 @@ def table(rows: list, by: dict, roots: list, earlier: dict, taken: dict, text: s
              "cat": r["cat"], "rule": r["rule"], "id": T + r["id"], "id_basis": r["id_basis"], "macula_nodes": r["nodes"]} for r in rows], dict(basis)
 
 
+def old_greek(given: list) -> tuple:
+    """The old Greek translation's dictionary word for a Tanakh word, in the Greek tree's numbering. given: (word, MACULA Hebrew's number, its
+    Greek form). MACULA Hebrew numbers some forms as older lists do (a form of "I", "you", "be", "say" with a number of its own), and
+    MACULA Greek has no such word. There the number is the one MACULA Greek gives the same written form in the New Testament, where it gives
+    that form one number in 9 of 10 places; else no number (0). Gives rows (word, number, the source's number or 0) and figures."""
+    import re
+    import unicodedata
+    fold = lambda s: "".join(c for c in unicodedata.normalize("NFD", s.lower()) if unicodedata.category(c) != "Mn").replace("ς", "σ")
+    swap = str.maketrans("ξχΞΧ", "χξΧΞ")                   # MACULA Hebrew's `greek` swaps xi and chi in every form (our fault note F0016)
+    by = collections.defaultdict(collections.Counter)
+    for f in sorted(LOWFAT.glob("[0-9]*.xml")):
+        for m in re.finditer(r"<w ([^>]*)>([^<]*)", f.read_text(encoding="utf-8")):
+            a = dict(re.findall(r'([\w:]+)="([^"]*)"', m[1]))
+            if (a.get("strong") or "").isdigit():
+                by[fold(a.get("normalized") or m[2])][int(a["strong"])] += 1
+    words = {n for c in by.values() for n in c}
+    rows, fig = set(), collections.Counter()
+    for i, n, form in given:
+        if n in words:
+            rows.add((i, n, 0))
+            fig["the source's number is a word of the Greek tree"] += 1
+            continue
+        c = by.get(fold(form.translate(swap)))
+        top, k = c.most_common(1)[0] if c else (0, 0)
+        if top and 10 * k >= 9 * sum(c.values()):
+            rows.add((i, top, n))
+            fig["not a word of the Greek tree: the number of the same form in the Greek New Testament"] += 1
+        else:
+            rows.add((i, 0, n))
+            fig["not a word of the Greek tree, and its form does not settle it: no number"] += 1
+    fig["rows"], fig["words with a row"] = len(rows), len({r[0] for r in rows})
+    fig["numbers of the source that are no word of the Greek tree"] = len({r[2] for r in rows if r[2]})
+    return sorted(rows), dict(fig)
+
+
 def build(out: Path, shared: Path, text: str = "greek"):
     import pyarrow.parquet as pq
     number, digits, name = TEXTS[text]
@@ -203,6 +238,11 @@ def build(out: Path, shared: Path, text: str = "greek"):
         with open(out / f"{name}.tsv", "w") as f:
             f.write("\t".join(registry.to_numbers(list(cols))) + "\n")
             f.writelines("\t".join(str(r[c]) for c in cols) + "\n" for r in rows)
+    if text == "tanakh":                                    # the old Greek translation's dictionary word for a word, where MACULA Hebrew names its number (a file of its own)
+        with open(out / "old_greek.tsv", "w") as f:
+            f.write("\t".join(registry.to_numbers(["id", "language", "lexeme", "source's number", "text"])) + "\n")
+            greek_rows, greek_fig = old_greek(tree.greek)
+            f.writelines(f"{tid(i)}\t3\t{g}\t{n}\t{number}\n" for i, g, n in greek_rows)
     with open(out / "rules.tsv", "w") as f:
         f.write("number\tsource rule\n")
         f.writelines(f"{k}\t{name}\n" for name, k in sorted(tree.rules.items(), key=lambda r: r[1]))
@@ -219,6 +259,7 @@ def build(out: Path, shared: Path, text: str = "greek"):
         meta["pronouns whose person is read from the source's form code"] = tree.pronoun_persons
     else:
         agree = hebrew.against_source(tree)
+        meta["the old Greek translation's dictionary word"] = {**greek_fig, "words with a Greek word that has no number in the source: no row": tree.greek_only}
         meta.update({"stems of written words": dict(tree.stems), "articles hidden in a preposition (no word here)": tree.hidden, "names of several written words (a group each)": tree.names,
                      "the source's head mark against ours": dict(tree.named), "sentences whose one group without class or rule is the sentence itself": tree.merged,
                      "heads as the source names them": [sum(a for a, _ in agree.values()), sum(b for _, b in agree.values())]})

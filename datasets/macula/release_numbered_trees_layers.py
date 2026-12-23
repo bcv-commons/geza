@@ -1,10 +1,11 @@
 """Package bcv-commons/numbered-trees-layers: our share-alike layers as numbers on the ids of the numbered trees. Nothing is uploaded.
 
-    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_numbered_trees_layers --version v0.1 --out DIR --trees TREES [--allow-dirty]
+    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_numbered_trees_layers --version v0.2 --out DIR --trees TREES --shared-ids IDS [--allow-dirty]
 
-TREES is a packaged numbered-trees release. v0.1 holds, for the Greek New Testament and the Tanakh: the mood of a clause on the tree's clause
-groups, and how many a word refers to on the tree's words. Every row's id is an id of the tree; numbers only. A part's role, head, preposition
-and clause are in the tree itself and are not repeated here.
+TREES is a packaged numbered-trees release, IDS a packaged shared-ids release. For the Greek New Testament and the Tanakh: the mood of a clause
+on the tree's clause groups, how many a word refers to on the tree's words, and (from v0.2) the role of a clause part of ours where the tree
+has no role on the same words. Every row's id is an id of the tree and every row says its text (field 71); numbers only. What the tree says
+itself (a part's role, head, preposition, clause) is not repeated here.
 """
 from __future__ import annotations
 
@@ -30,22 +31,37 @@ ROOT = Path(__file__).resolve().parents[2]
 D = Path(__file__).resolve().parent / "data"
 CARD = Path(__file__).with_name("numbered_trees_layers_card.md")
 COUNTS = ("v0.3", "9b49ab8a", D / "referent-counts-v0.3")
-USED = ("tanakh-clause-scheme", "clause-extras", "greek-nt-clause-layout")
+USED = ("tanakh-clause-scheme", "clause-extras", "greek-nt-clause-layout", "argument-roles", "clause-columns")
+TEXT = {"greek-nt": 2, "tanakh": 1}                         # field 71 of every row, by folder
+ROLE = {"v": 1, "s": 2, "o": 3, "o2": 4, "io": 5, "p": 6, "adv": 7, "pp": 7}
 MOOD = {name: k for k, (name, _) in N.CLAUSE_MOOD.items()}
 MOOD_HEBREW = {"הַגָּדָה": 1, "צִוּוּי": 2, "שְׁאֵלָה": 3, "תְּנַאי": 4, "אִי מְצִיאוּת": 5, None: 0}      # the clause scheme's names for clause-extras' values
 BASIS = {name: k for k, (name, _) in N.COUNT_BASIS.items()}
 CLAUSE = 200                                                # the tree's class of a clause
 PREFIX = (40, 50, 51, 52)                                   # article, preposition, joining word, particle: not what a Hebrew word stands on
 F_MOOD, F_COUNT, F_FROM = ("id", "clause mood", "of clause"), ("id", "role", "how many", "at most", "count kind", "count basis"), ("id", "role", "counted from")
+F_ROLE = ("id", "role", "of clause", "elsewhere in the tree")
 
 
 class Tree:
     """A numbered tree: its words in order, each word's class, and the clause group a word stands in (its nearest one)."""
 
     def __init__(self, folder: Path):
-        w = pq.read_table(folder / "words.parquet", columns=["1", "3", "8"]).to_pydict()
-        g = pq.read_table(folder / "groups.parquet", columns=["1", "3", "8"]).to_pydict()
+        w = pq.read_table(folder / "words.parquet", columns=["1", "3", "8", "9"]).to_pydict()
+        g = pq.read_table(folder / "groups.parquet", columns=["1", "3", "8", "9"]).to_pydict()
         up, cls = dict(zip(g["1"], g["3"])), dict(zip(g["1"], g["8"]))
+        self.role, self.up = {**dict(zip(w["1"], w["9"])), **dict(zip(g["1"], g["9"]))}, {**dict(zip(w["1"], w["3"])), **up}
+        cover = collections.defaultdict(list)
+        for i, p in zip(w["1"], w["3"]):
+            while p:
+                cover[p].append(i)
+                p = up[p]
+        self.same, self.by = collections.defaultdict(list), {}     # the groups that have exactly a set of words; of these the outermost
+        for i, ws in cover.items():
+            k = frozenset(ws)
+            self.same[k].append(i)
+            if k not in self.by or frozenset(cover.get(up[i], ())) != k:
+                self.by[k] = i
         self.words, self.cls, self.clauses = sorted(w["1"]), dict(zip(w["1"], w["8"])), sum(c == CLAUSE for c in g["8"])
         near = {}
 
@@ -62,13 +78,44 @@ class Tree:
             return deep[i]
         self.depth = {c: depth(c) for c in set(self.clause.values())}
 
+    def at(self, words: list) -> int:
+        """the word, or the outermost group, that has exactly these words; 0 if none"""
+        return words[0] if len(words) == 1 else self.by.get(frozenset(words), 0)
+
     def between(self, lo: int, hi: int) -> list:
         return self.words[bisect.bisect_left(self.words, lo):bisect.bisect_right(self.words, hi)]
 
 
 def write(path: Path, fields: tuple, rows: list) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(pa.table({str(registry.BY_NAME[f]): pa.array([r[i] for r in rows], pa.int64()) for i, f in enumerate(fields)}), path, compression="zstd")
+    cols = {str(registry.BY_NAME[f]): pa.array([r[i] for r in rows], pa.int64()) for i, f in enumerate(fields)}
+    cols[str(registry.BY_NAME["text"])] = pa.array([TEXT[path.parent.name]] * len(rows), pa.int64())      # every row says its text, as the last column
+    pq.write_table(pa.table(cols), path, compression="zstd")
+
+
+def roles(path: Path, tree: Tree, parts: list) -> dict:
+    """parts: (our clause's shared id, the role of a clause part of ours, its words in the tree). A row where the tree has no role on the word or
+    group with exactly these words; with where the tree does have the same role: on another group with the same words, or on the group above."""
+    rows, fig = set(), collections.Counter()
+    for clause, role, ws in parts:
+        t = tree.at(ws)
+        if not t:
+            fig["no word or group of the tree has exactly these words"] += 1
+        elif tree.role[t] == role:
+            fig["the same role in the tree"] += 1
+        elif tree.role[t]:
+            fig["another role in the tree: the tree's stands"] += 1
+        else:
+            fig["the tree has no role there: a row"] += 1
+            near = 1 if any(tree.role[x] == role for x in tree.same.get(frozenset(ws), ()) if x != t) else 2 if tree.role.get(tree.up.get(t), 0) == role else 0
+            rows.add((t, role, clause, near))
+    if len({(r[0], r[2]) for r in rows}) != len(rows):
+        raise SystemExit(f"{path}: a word or group of the tree has two roles in one clause of ours")
+    write(path, F_ROLE, sorted(rows))
+    names = {0: "nowhere near", **{k: name for k, (name, _) in N.ELSEWHERE.items()}}
+    return {"clause parts of ours": len(parts), **dict(fig), "rows": len(rows), "rows on a word or group with several rows": len(rows) - len({r[0] for r in rows}),
+            "by role": dict(sorted(collections.Counter(r[1] for r in rows).items())),
+            "the tree has that role": dict(collections.Counter(names[r[3]] for r in rows))}
 
 
 def moods(path: Path, tree: Tree, ours: list) -> dict:
@@ -158,7 +205,11 @@ def greek(out: Path, tree: Tree, ids: Path) -> dict:
     lay = pq.read_table(pack.REL["greek-nt-clause-layout"][2] / "data/clauses.parquet", columns=["first", "words"]).to_pylist()
     verb = {r["clause_key"]: w(r["head"]) for r in pq.read_table(COUNTS[2] / "data/constituents.parquet", columns=["clause_key", "role", "head"]).to_pylist() if r["role"] == "v"}
     ours = [(line[L["first"]], MOOD.get(mood.get(L["first"]), 0), [w(x) for x in L["words"]], verb.get(L["first"], 0)) for L in lay]
-    return {"mood": moods(out / "greek-nt/clause_mood.parquet", tree, ours), "counts": counts(out, "greek-nt", tree, w, "clause_key")}
+    g = lambda name: pq.read_table(pack.REL[name][2] / "data/greek-nt.parquet").to_pylist()            # noqa: E731
+    parts = [(line[r["clause_key"]], ROLE[r["relation"]], sorted(w(x) for x in r["words"].split())) for r in g("argument-roles")]
+    parts += [(line[r["clause_key"]], 1, [w(r["verb"])]) for r in g("clause-columns") if r.get("verb")]
+    return {"mood": moods(out / "greek-nt/clause_mood.parquet", tree, ours), "counts": counts(out, "greek-nt", tree, w, "clause_key"),
+            "roles": roles(out / "greek-nt/roles.parquet", tree, parts)}
 
 
 def tanakh(out: Path, tree: Tree, ids: Path) -> dict:
@@ -175,7 +226,15 @@ def tanakh(out: Path, tree: Tree, ids: Path) -> dict:
         return next((p for p in parts if tree.cls[p] not in PREFIX), parts[0])
     ours = [(cid[r["clause"]], MOOD_HEBREW[r["mood"]], own[r["clause"]], word(r["pred"]) if (r["pred"] or "").startswith("wlc:") else 0)
             for r in pq.read_table(S / "clauses.parquet", columns=["clause", "mood", "pred"]).to_pylist()]
-    return {"mood": moods(out / "tanakh/clause_mood.parquet", tree, ours), "counts": counts(out, "tanakh", tree, word, "clause")}
+    span = {int(r["id"]): (int(r["first"]), int(r["last"])) for r in pq.read_table(ids / "groups/tanakh_nodes.parquet", columns=["id", "first", "last"]).to_pylist()}
+    pid = {(r["clause"], r["ord"]): int(r["id"]) for r in pq.read_table(ids / "groups/tanakh_constituents.parquet").to_pylist()}
+    of = lambda a, b: tree.between(int("1" + a.split(":")[1] + "0"), int("1" + b.split(":")[1] + "9"))  # noqa: E731  the parts of the words a..b
+    parts = []
+    for r in pq.read_table(S / "constituents.parquet", columns=["clause", "ord", "role", "first", "last"]).to_pylist():
+        i = pid[r["clause"], r["ord"]]                      # the words of a clause part: those of MACULA's node where its id is one, else first to last
+        parts.append((cid[r["clause"]], ROLE[r["role"]], tree.between(*span[i]) if i in span else of(r["first"], r["last"])))
+    return {"mood": moods(out / "tanakh/clause_mood.parquet", tree, ours), "counts": counts(out, "tanakh", tree, word, "clause"),
+            "roles": roles(out / "tanakh/roles.parquet", tree, parts)}
 
 
 def main() -> None:
@@ -217,7 +276,12 @@ def main() -> None:
                   f"{x}_OWN": m["counts"]["words with a count of their own"], f"{x}_ROWS": sum(m["counts"]["by kind"].values()), f"{x}_VS": m["counts"]["verbs with their subject's count"],
                   f"{x}_VO": m["counts"]["verbs with their object's count"], f"{x}_FROM": m["counts"]["counted-from rows"],
                   f"{x}_ONE": m["counts"]["by basis"].get("singular", 0), f"{x}_RANGE": m["counts"]["by kind"].get("a range", 0),
-                  f"{x}_MANY": m["counts"]["by kind"].get("many", 0), f"{x}_FEW": m["counts"]["by kind"].get("a few", 0)}
+                  f"{x}_MANY": m["counts"]["by kind"].get("many", 0), f"{x}_FEW": m["counts"]["by kind"].get("a few", 0),
+                  f"{x}_R": m["roles"]["rows"], f"{x}_RP": m["roles"]["clause parts of ours"], f"{x}_RSAME": m["roles"].get("the same role in the tree", 0),
+                  f"{x}_ROTHER": m["roles"].get("another role in the tree: the tree's stands", 0),
+                  f"{x}_RNONE": m["roles"].get("no word or group of the tree has exactly these words", 0),
+                  f"{x}_R1": m["roles"]["the tree has that role"].get("on another group with the same words", 0),
+                  f"{x}_R2": m["roles"]["the tree has that role"].get("on the group above", 0), f"{x}_R0": m["roles"]["the tree has that role"].get("nowhere near", 0)}
     for k, v in marks.items():
         card = card.replace(f"@{k}@", f"{v:,}" if isinstance(v, int) else v)
     assert "@" not in card, [x for x in card.splitlines() if "@" in x][:3]

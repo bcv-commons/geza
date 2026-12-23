@@ -4,7 +4,7 @@ language:
   - hbo
   - arc
   - grc
-pretty_name: Layers on the numbered trees (clause mood, how many a word refers to)
+pretty_name: Layers on the numbered trees (clause mood, how many a word refers to, roles)
 tags:
   - bible
   - hebrew
@@ -24,11 +24,15 @@ configs:
     data_files: tanakh/counts.parquet
   - config_name: tanakh_counted_from
     data_files: tanakh/counted_from.parquet
+  - config_name: greek_nt_roles
+    data_files: greek-nt/roles.parquet
+  - config_name: tanakh_roles
+    data_files: tanakh/roles.parquet
 ---
 
 # Layers on the numbered trees
 
-What our own layers add to the numbered trees of the Greek New Testament and the Tanakh (bcv-commons/numbered-trees), as rows of numbers on the trees' own ids. This version has the mood of a clause (statement, command, question ...) and how many a word refers to (one, two, twelve, a few, many).
+What our own layers add to the numbered trees of the Greek New Testament and the Tanakh (bcv-commons/numbered-trees), as rows of numbers on the trees' own ids. It has the mood of a clause (statement, command, question ...), how many a word refers to (one, two, twelve, a few, many), and the role of a clause part where the tree gives none.
 
 The trees hold only what MACULA gives and are CC BY. These layers come from our share-alike datasets, so they are a dataset of their own. What the tree already says (a part's role, head, preposition, clause) is not repeated here.
 
@@ -48,10 +52,13 @@ Made by rules. No person has checked it.
 | `clause_mood.parquet` | @G_M@ | @T_M@ | clause of the tree with a mood |
 | `counts.parquet` | @G_ROWS@ | @T_ROWS@ | word with a count |
 | `counted_from.parquet` | @G_FROM@ | @T_FROM@ | word a count was followed from |
+| `roles.parquet` | @G_R@ | @T_R@ | word or group of the tree that has no role there but is a clause part of ours (new in v0.2) |
 
 `numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees with those added here. English is only in `names.en.tsv`.
 
-All columns are whole numbers; a column's name is its field number; `0` means "none". Field 1 is always an id of the tree: join it to field 1 of the tree's `groups` (clause mood) or `words` (counts).
+All columns are whole numbers; a column's name is its field number; `0` means "none". Field 1 is always an id of the tree: join it to field 1 of the tree's `groups` (clause mood), `words` (counts) or both (roles).
+
+**New in v0.2:** `roles`, and field 71 (text: `2` Greek New Testament, `1` Tanakh) as the last column of every file, so that every row says which text its ids belong to. The rows and the other columns of `clause_mood`, `counts` and `counted_from` are those of v0.1.
 
 ## Clause mood
 
@@ -86,10 +93,25 @@ All columns are whole numbers; a column's name is its field number; `0` means "n
 - The rules behind each basis are in the card of bcv-commons/referent-counts. lashon's check of the Greek rules read 93 of 100 right before six rules were mended; the Tanakh rules have had no such check.
 - A Tanakh word that is two clause parts at once (a word with a pronoun ending) has one row; the count is of the word.
 
+## Roles where the tree has none
+
+| Field | Name | |
+|---|---|---|
+| 1 | id | the word or group of the tree that has exactly the words of a clause part of ours, and no role in the tree |
+| 9 | role | the role of our clause part (table 4): verb 1, subject 2, object 3, second object 4, receiver 5, predicate without verb 6, circumstance 7 |
+| 31 | of clause | the clause of our own tables it is a part of (a shared id; Greek: a clause line) |
+| 72 | elsewhere in the tree | table 34: `1` the tree has this same role on another group with the same words; `2` on the group above; `0` on neither |
+
+Read the tree's own role first; this file only fills where it has none.
+
+- Of our clause parts (Greek @G_RP@, Tanakh @T_RP@), @G_RSAME@ and @T_RSAME@ have the same role on the tree's word or group with exactly their words, and are not here. @G_ROTHER@ and @T_ROTHER@ have another role there: the tree's stands, and they are not here either. @G_RNONE@ and @T_RNONE@ have no word or group of the tree with exactly their words.
+- **Rows:** Greek @G_R@, Tanakh @T_R@. For many of them the tree does say the role, only not on that node: on another group with the same words (Greek @G_R1@, Tanakh @T_R1@) or on the group above (Greek @G_R2@, Tanakh @T_R2@). Field 72 says so, so that a role is not read twice. On neither: Greek @G_R0@, Tanakh @T_R0@.
+- Our clause is not always the tree's: field 31 names ours. A word or group can have a row in two clauses of ours.
+
 ## Not in this version
 
 The links from a Tanakh word to the word of the old Greek translation, the two Hebrew New Testaments, clause force, time and aspect, reference status, speech. They are in datasets of their own on other keys.
 
 ## Licence and credit
 
-CC BY-SA 4.0. Built from bcv-commons' referent-counts, clause-extras, tanakh-clause-scheme and greek-nt-clause-layout (see their cards for sources), on MACULA Greek and MACULA Hebrew (Clear Bible, CC BY 4.0).
+CC BY-SA 4.0. Built from bcv-commons' referent-counts, clause-extras, tanakh-clause-scheme, greek-nt-clause-layout, argument-roles and clause-columns (see their cards for sources), on MACULA Greek and MACULA Hebrew (Clear Bible, CC BY 4.0).

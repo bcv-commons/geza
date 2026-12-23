@@ -90,6 +90,7 @@ NEXT_SUBJECT = {1: ("the same", ""), 2: ("another", "")}
 TEXT = {1: ("Tanakh (Westminster Leningrad Codex)", ""), 2: ("Greek New Testament (Nestle 1904)", ""), 3: ("Septuagint", ""),
         4: ("Hebrew New Testament, Salkinson-Ginsburg", ""), 5: ("Hebrew New Testament, Delitzsch", "")}
 LOCAL = 1000
+ELSEWHERE = {1: ("on another group with the same words", ""), 2: ("on the group above", "")}       # added 2026-12-23, the layers' roles table
 PRONOUN_KIND = {1: ("personal", "Prs"), 2: ("demonstrative", "Dem"), 3: ("relative", "Rel"), 4: ("interrogative", "Int"), 5: ("indefinite", "Ind")}      # as the source names them
 
 TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_CLASS, "role": ROLE, "relation": RELATION,
@@ -97,7 +98,7 @@ TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_C
           "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD,
           "count kind": COUNT_KIND, "count basis": COUNT_BASIS, "part of word": PART_OF_WORD, "verb form": VERB_FORM, "form group": FORM_GROUP,
           "how carried": HOW_CARRIED, "whose": WHOSE, "side": SIDE, "own kind": OWN_KIND, "of whom": OF_WHOM, "basis": BASIS, "shape": SHAPE,
-          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT}
+          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE}
 
 
 def number(table: dict, name) -> int:

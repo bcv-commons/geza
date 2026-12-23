@@ -40,6 +40,7 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
     """numbers: {first part of a name of several written words: its dictionary number} (tree.hebrew_numbers); the lowfat files do not say it"""
     t = greek.Tree()
     t.agree, t.hidden, t.starts, t.suffix = collections.Counter(), 0, {}, set()
+    t.greek, t.greek_only = [], 0                          # (word, the old Greek translation's dictionary number, its form), as the source gives them; words with a Greek form and no number
 
     def word(el, parent, sentence, r):
         wid = int(el.get(XML_ID)[1:])
@@ -60,6 +61,8 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
         own["pronoun kind"] = N.number(N.PRONOUN_KIND, {"pronominal": "personal"}.get(el.get("type"), el.get("type"))) if c == 12 else 0      # a suffix is a personal pronoun
         if el.get("pos") == "suffix":
             t.suffix.add(wid)
+        t.greek += [(wid, int(g), el.get("greek") or "") for g in (el.get("greekstrong") or "").split("|") if g.isdigit()]
+        t.greek_only += bool(el.get("greek")) and not el.get("greekstrong")
         t.words.append(dict(id=wid, sentence=sentence, parent=parent, position=0, language=LANGUAGE[el.get("lang")], lexeme=int(m[1]) if m else 0,
                             sub=ord(m[2]) - 96 if m and m[2] else 0, **{"class": c}, role=ROLE.get(r, 0), relation=0, **own))
         t.by_id[wid] = t.words[-1]

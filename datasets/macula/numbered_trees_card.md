@@ -25,6 +25,8 @@ configs:
     data_files: greek-nt/profile.parquet
   - config_name: tanakh_profile
     data_files: tanakh/profile.parquet
+  - config_name: tanakh_old_greek
+    data_files: tanakh/old_greek.parquet
 ---
 
 # The Greek New Testament and the Tanakh as numbered trees
@@ -53,6 +55,7 @@ Made by rules from MACULA's trees. No person has checked it. It holds only what 
 | `greek-nt/profile.parquet`, `tanakh/profile.parquet` | @G_PROF@, @T_PROF@ | what each word class carries (below) |
 | `greek-nt/agreement.parquet`, `tanakh/agreement.parquet` | @G_AGREE@, @T_AGREE@ | the counts behind "whose" in the profile |
 | `greek-nt/summary.parquet`, `tanakh/summary.parquet` | @G_SUM@, @T_SUM@ | words, fields and parts for each word class |
+| `tanakh/old_greek.parquet` | @OG_ROWS@ | the old Greek translation's dictionary word for a word part of the Tanakh (below; new in v0.3) |
 | `numbers/numbers.tsv` | | every table, field and value number, without names |
 | `numbers/fields.tsv` | | for each field the table its values come from (`-1` an id, `-2` a count, `-3` other, `-4` the number of a field) |
 | `numbers/names.en.tsv` | | the English name of every number. The only file with words of a language |
@@ -99,12 +102,31 @@ words.columns = [field[int(c)] for c in words.columns]      # id, sentence, pare
 - Numbers are never changed or used again; new ones are only added.
 - `numbers/` holds the whole registry: also the fields of the layers beside the trees (31 to 39) and of trees of translations (60 to 69), which no file here uses.
 
+**New in v0.3.** `tanakh/old_greek.parquet` (below). No cell of v0.2 is changed.
+
 **New in v0.2.** Fields 40, 41, 70 and 71, and the profile files. A Greek pronoun's person (field 11) is now read from MACULA's form code (`P-1GS`: first person), since MACULA says it nowhere else: @G_PRON@ pronouns. Every other cell of v0.1 is unchanged, and no row is added or gone.
 
 - **The stem of a written word (field 40).** A Hebrew written word is several rows. Its stem is the last part that MACULA does not call a suffix and that is no article (the Aramaic article stands after its noun: @T_ARTAFTER@ words). @T_WRITTEN@ written words.
 - **Verb form (field 41)** is on @T_VFORM@ word parts: nearly every verb, and the other words that MACULA reads as a form of a verb (a participle used as a noun, an infinitive used as an adverb).
 - **Text (field 71)** is on every row of every file here. It says openly what an id's first digit says, and goes on where one digit ends: a file may hold rows of several texts, and in a tree of a translation the value is from 1000 and local to the file (its `build.json` names it).
 - **Pronoun kind (field 70)** is on @G_KIND@ Greek and @T_KIND@ Tanakh pronouns. A Hebrew suffix is a personal pronoun. Hebrew "this" and "that" are describing words in MACULA (class 30) and have no kind.
+
+## The old Greek translation's dictionary word (`tanakh/old_greek.parquet`)
+
+New in v0.3. For a word part of the Tanakh, the dictionary word of the old Greek translation (the Septuagint) that MACULA Hebrew ties to it, as the number that word has in the Greek tree (field 6 of `greek-nt/words`). It follows from MACULA alone. No Greek word is written here, and the Septuagint is not a text of this dataset: there are no ids and no grammar of its words.
+
+| Field | Name | |
+|---|---|---|
+| 1 | id | the word part of the Tanakh tree (field 1 of `tanakh/words`) |
+| 5 | language | always `3`, Greek: the language of the number in field 6 |
+| 6 | lexeme | the Greek dictionary word, in the Greek tree's numbering; `0`: not known (see field 75) |
+| 75 | source's number | the number MACULA Hebrew gives, where field 6 is not that number; `0`: field 6 is MACULA Hebrew's own |
+| 71 | text | always `1`, the Tanakh: the text of the id |
+
+- **One row per word part**, as MACULA Hebrew ties them: "and", "in", "the" and a suffix have their own Greek word where the translation has one. @OG_WORDS@ of the tree's word parts have a row, @OG_ROWS@ rows in all (a part with two Greek numbers has two rows).
+- **No row** where MACULA Hebrew ties no Greek word, and where it ties a Greek word that has no number (a word the New Testament does not have: @OG_NOROW@ word parts). So a word without a row is not a word without a Greek word.
+- **The numbering.** MACULA Hebrew numbers some forms as older lists do: a form of "I", "you", "this", "be" or "say" with a number of its own (@OG_NUMBERS@ such numbers). MACULA Greek has no such word. On these rows field 6 is the number MACULA Greek gives the same written form in the New Testament, where it gives that form one number in 9 of 10 places (@OG_FORM@ rows), and field 75 keeps MACULA Hebrew's number. Where the form does not settle it, field 6 is `0` (@OG_NONE@ rows). On the other @OG_SAME@ rows field 6 is MACULA Hebrew's number as it stands.
+- The tie between a Hebrew word and its Greek word is MACULA Hebrew's, made by machine alignment; it is not checked here.
 
 ## How the tree is built
 

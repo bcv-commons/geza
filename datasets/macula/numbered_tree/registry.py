@@ -19,7 +19,7 @@ TABLE = {1: "language", 2: "word class", 3: "group class", 4: "role", 5: "relati
          21: "part of word", 22: "verb form", 23: "form group", 24: "how carried", 25: "whose", 26: "side",      # 21 to 26 added 2026-12-23 (geza): what a word carries
          27: "own kind", 28: "of whom", 29: "basis", 30: "shape", 31: "next subject",        # 27 to 31 added 2026-12-23 (geza): the trees of translations (lashon)
          32: "pronoun kind",                                                                  # added 2026-12-23 (geza)
-         33: "text"}                                                                          # added 2026-12-23 (geza): the owner's decision, a row says its text
+         33: "text", 34: "elsewhere in the tree"}                                                                          # added 2026-12-23 (geza): the owner's decision, a row says its text
 ID, COUNT, OTHER, A_FIELD = -1, -2, -3, -4
 KIND = {ID: "the number of a word, a group or a rule", COUNT: "a count or a place", OTHER: "other", A_FIELD: "the number of a field"}      # -4 added 2026-12-23
 
@@ -61,9 +61,16 @@ FIELD = {
     67: ("written form", ID, "the number of the form in the text's own list of forms"), 68: ("next subject", 31, ""),
     69: ("negation", COUNT, "1: the part says not"),
     70: ("pronoun kind", 32, "of a pronoun, as the source names it; in a profile 0: every pronoun"),     # added 2026-12-23 (geza), a further key of the profile (lashon)
-    # 71: every row says which text it belongs to (the owner's decision of 2026-12-23). The ids of a row (fields 1, 2, 3, 22, 23, 24, 27, 30, 31, 38) are ids
+    # 71: every row says which text it belongs to (the owner's decision of 2026-12-23). The ids of a row (fields 1, 2, 3, 22, 23, 24, 27, 30, 31, 38, 76) are ids
     # of that text; fields 60 and 61 are ids of a source text. A source text: table 33. From 1000: a text local to the file, named in its build.json.
     71: ("text", 33, "the text a row belongs to; from 1000: a text local to the file (its build.json names it)"),
+    72: ("elsewhere in the tree", 34, "where the tree itself has the value of a row; 0: nowhere near"),      # added 2026-12-23 (geza), the layers' roles table
+    # 73, 74: asked by lashon 2026-12-23 (10:40), so that a row of a translation's tree names the source text of each source id it holds
+    # 75: the old Greek translation's dictionary word beside the Tanakh tree (lashon, 2026-12-23): field 6 is in the Greek tree's numbering
+    75: ("source's number", OTHER, "the number the source itself gives, where field 6 is not that number; 0: field 6 is the source's"),
+    # 76, 77: a text whose analysis gives each word part its head and no groups (the two Hebrew New Testaments), added 2026-12-23 (geza)
+    76: ("hangs on", ID, "the word a word hangs on; fields 9 and 10 name the tie"), 77: ("sure of a thousand", COUNT, "how sure a model is of field 76, 0 to 1000"),
+    73: ("text of leans on", 33, "the source text that the id in field 60 belongs to"), 74: ("text of also leans on", 33, "the source text that the id in field 61 belongs to"),
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3
 BY_NAME = {name: k for k, (name, _, _) in FIELD.items()}
