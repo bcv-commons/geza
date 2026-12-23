@@ -15,7 +15,7 @@ article, and takes a name of two written words (Tubal-cain) as one word; it is r
 DIR/texts.tsv
 DIR/groups/tanakh_nodes.parquet, greek_nodes.parquet          MACULA's branching nodes (a leaf is its word: size 001, level 0)
 DIR/groups/tanakh_clauses, tanakh_constituents, tanakh_added, greek_lines, greek_constituents (.parquet)   our tables -> group id
-DIR/numbers/dictionary_words.tsv, written_forms.tsv, macula_number_fixes.tsv, hebrew_nt_words.parquet
+DIR/numbers/dictionary_words.tsv, written_forms.tsv, macula_number_fixes.tsv, hebrew_nt_words.parquet, septuagint_words.parquet
 DIR/macula-hebrew-node-ids/repeated_or_missing.tsv            for MACULA's makers
 DIR/figures.json
 The number of a dictionary word is never changed or reused: --before reads the last release's tables and keeps them.
@@ -50,7 +50,7 @@ ANALYSIS = D / "bridge-corpus/inputs/hebrew-nt-analysis@v0.22"
 LINKS = D / "bridge-corpus/inputs/hebrew-nt-bridge@v0.4/links"
 TEXTS = [(1, "wlc", "Tanakh (Hebrew and Aramaic), Westminster Leningrad Codex, MACULA Hebrew", "11", "12", "16"),
          (2, "n1904", "Greek New Testament, Nestle 1904, MACULA Greek", "11", "", "15"),
-         (3, "lxx", "Septuagint (reserved; its word ids are not yet of this shape)", "", "", ""),
+         (3, "lxx", "Septuagint, GLAUx (KU Leuven); a word's id is GLAUx's own id of the word, which says nothing of its place", "9", "", ""),
          (4, "scg", "Hebrew New Testament, Salkinson-Ginsburg", "11", "12", "16"),
          (5, "del", "Hebrew New Testament, Delitzsch", "11", "12", "16")]
 TEXT = {p: str(n) for n, p, *_ in TEXTS}
@@ -390,6 +390,55 @@ def stems(c: str) -> set[str]:
     return {c} | {c[:-len(e)] for e in ENDINGS if c.endswith(e) and len(c) - len(e) >= 3}
 
 
+LXX = HERE.parents[1] / "shoresh" / "lxx" / "data"
+
+
+def septuagint(before: Path | None, taken: dict) -> tuple:
+    """Numbers for the Septuagint's dictionary words that the Greek New Testament does not have (GLAUx's dictionary words, as our word stores hold them:
+    the words without a New Testament number). A dictionary word that is, letter for letter, one of MACULA Greek's with one number, or one of `taken`
+    (the Greek words numbered here before), takes that number; every other gets a number of its own from the Greek stretch, never changed after.
+    A dictionary word that is not made of Greek letters only (a misreading with a loose accent, a hyphen, a numeral sign) gets no number.
+    -> rows for dictionary_words.tsv, rows for septuagint_words.parquet, figures"""
+    nfc = lambda s: unicodedata.normalize("NFC", s)
+    nt = collections.defaultdict(set)
+    for l, s in sqlite3.connect(f"file:{HERE / 'trees-macula.db'}?mode=ro", uri=True).execute("select lemma, strong from words where corpus='grc' and lemma is not null"):
+        nt[nfc(l)].add(s)
+    count, forms, where = collections.Counter(), collections.defaultdict(set), []
+    for file, only in (("lxx-glaux.db", ""), ("lxx-glaux-dan-theodotion.db", " and book = 'DAN'")):
+        db = sqlite3.connect(f"file:{LXX / file}?mode=ro", uri=True)
+        for i, l, sf in db.execute("select glaux_id, lemma, surface from lxx_words where strong is null" + only):
+            count[nfc(l)] += 1
+            forms[nfc(l)].add(sf)
+            where.append((f"3{i}", nfc(l)))
+    letters = lambda w: all(unicodedata.category(c)[0] == "L" and unicodedata.name(c, "").startswith("GREEK") for c in w)
+    broken = {l for l in count if not letters(l)}
+    lost = sum(count.pop(l) for l in broken)
+    where = [(i, l) for i, l in where if l not in broken]
+    old = {}
+    if before:
+        with (before / "numbers/dictionary_words.tsv").open(encoding="utf-8") as f:
+            old = {nfc(r["word"]): int(r["number"]) for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE) if r["language"] == "grc"}
+    number, how = {}, collections.Counter()
+    nxt = max([GREEK_FROM + len(taken), *old.values()])
+    for l in sorted(count):
+        own = [s for s in nt.get(l, ()) if s and s.isdigit()]
+        if l in taken:
+            number[l], kind = taken[l], "a Greek word numbered here before"
+        elif len(nt.get(l, ())) == 1 and own:
+            number[l], kind = int(own[0]), "MACULA Greek's own number (the same dictionary word, letter for letter)"
+        elif l in old:
+            number[l], kind = old[l], "a number of its own"
+        else:
+            nxt += 1
+            number[l], kind = nxt, "a number of its own"
+        how[kind] += 1
+    rows = [{"number": number[l], "language": "grc", "word": l, "kind": "name" if l[:1].isupper() else "other", "joined": "not joined", "forms": len(forms[l]),
+             "scg": 0, "del": 0, "greek": ""} for l in sorted(count, key=lambda l: number[l]) if number[l] > GREEK_FROM and l not in taken]
+    fig = {"dictionary words": len(count), "words": len(where), "not made of Greek letters only, no number": {"dictionary words": len(broken), "words": lost}, "by number": dict(how), "names (written with a capital)": sum(1 for r in rows if r["kind"] == "name"),
+           "dictionary words that stand once only": sum(1 for l, n in count.items() if n == 1 and number[l] > GREEK_FROM)}
+    return rows, [{"id": i, "number": number[l]} for i, l in sorted(where)], fig
+
+
 def dictionary(out: Path, fig: dict, before: Path | None) -> None:
     db = sqlite3.connect(f"file:{HERE / 'trees-macula.db'}?mode=ro", uri=True)
     proper = {k for (k,) in db.execute("select key from words where corpus='grc' and wtype='proper'")}
@@ -482,6 +531,11 @@ def dictionary(out: Path, fig: dict, before: Path | None) -> None:
         frm.append({"form_number": n, "number": number[root(n)], "consonants": info[n]["c"], "class": forms[n]["class"],
                     "joined": {"lemma": "by lemma", "greek": "by the Greek word"}.get(basis.get(n), "not joined"),
                     "kind": info[n]["kind"], "greek": (info[n]["top"] or ("",))[0], "scg": count[n]["scg"], "del": count[n]["del"]})
+    lxx_rows, lxx_where, lxx_fig = septuagint(before, {unicodedata.normalize("NFC", w): GREEK_FROM + i for i, (w, _) in enumerate(GREEK_WORDS, 1)})
+    words += lxx_rows
+    if len({w["number"] for w in words}) != len(words):
+        raise SystemExit("two dictionary words with one number")
+    write(out / "numbers/septuagint_words.parquet", lxx_where)
     tsv(out / "numbers/dictionary_words.tsv", words)
     tsv(out / "numbers/written_forms.tsv", frm)
     write(out / "numbers/hebrew_nt_words.parquet", [{"id": i, "number": number[root(n)], "form_number": n} for i, n in sorted(where)])
@@ -495,7 +549,7 @@ def dictionary(out: Path, fig: dict, before: Path | None) -> None:
     tsv(out / "numbers/macula_number_fixes.tsv", fixes)
     fig["numbers"] = {"written forms": len(info), "dictionary words": len(members), "kinds": dict(collections.Counter(w["kind"] for w in words if w["language"] == "hbo")),
                       "forms joined": dict(collections.Counter(f["joined"] for f in frm)), "word parts": len(where), "fixes": len(fixes),
-                      "words in both editions": sum(1 for w in words if w["scg"] and w["del"])}
+                      "words in both editions": sum(1 for w in words if w["scg"] and w["del"]), "septuagint": lxx_fig}
 
 
 def build(out: Path, before: Path | None = None) -> dict:

@@ -1,6 +1,6 @@
 """Package the Septuagint as numbered words (text 3), first step of its numbered tree. Nothing is uploaded.
 
-    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_septuagint_numbered_trees --version v0.1 --out DIR [--allow-dirty]
+    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_septuagint_numbered_trees --version v0.1 --out DIR --trees TREES --shared-ids IDS [--allow-dirty]
 
 Source: GLAUx (KU Leuven, A. Keersmaekers; CC BY-SA 4.0), documents 0527-*, through our word stores (shoresh/lxx/data/lxx-glaux.db and
 lxx-glaux-dan-theodotion.db: book, chapter, verse, place, class, the Greek New Testament's dictionary number where the word has one) and
@@ -134,6 +134,7 @@ def main() -> None:
     ap.add_argument("--version", required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--trees", type=Path, required=True, help="bcv-commons/numbered-trees (the Tanakh's word parts)")
+    ap.add_argument("--shared-ids", type=Path, required=True, help="bcv-commons/shared-ids (numbers of the dictionary words the New Testament does not have)")
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
     release_guard.check(a)
@@ -152,6 +153,10 @@ def main() -> None:
     # old Greek file of numbered-trees (the store's number stays beside it, field 75)
     mended, mend_fig = nt.old_greek([(i, w[6], w[7]) for i, w in want.items() if w[6]], swapped=False)
     number = {i: (n, src) for i, n, src in mended}
+    shared = {int(r["id"][1:]): r["number"] for r in pq.read_table(a.shared_ids / "numbers" / "septuagint_words.parquet").to_pylist()}
+    if set(shared) - {i for i, w in want.items() if not w[6]}:
+        raise SystemExit("shared-ids numbers a Septuagint word that has a number here")
+    number.update({i: (n, 0) for i, n in shared.items()})
     T = str(TEXT)
     wid = lambda i: int(T + str(i))                                                                     # noqa: E731
     rows, members, tops = [], collections.defaultdict(list), collections.defaultdict(list)
@@ -177,7 +182,8 @@ def main() -> None:
             raise SystemExit(f"a head in another sentence at {i}")
         if tie not in TIE:
             unknown["tie", tie] += 1
-        fig["words without a dictionary number (the New Testament does not have the word)"] += not strong and not given
+        fig["words whose dictionary word the New Testament does not have: a number of shared-ids"] += strong > 900000
+        fig["words without a dictionary number"] += not strong
         basis = ANALYSIS.get(sentences[sent], 0)
         unknown["analysis", sentences[sent]] += not basis
         rows.append([wid(i), wid(sent), wid(sent), place, book, ch, v, idx, 3, strong, 0, given, cls, own["person"], own["number"], own["gender"], own["case"],
@@ -219,7 +225,7 @@ def main() -> None:
     figures = {"words": len(rows), "books": len(books), "sentences": len(groups), "sentences analysed by hand": sum(1 for g in groups if g[6] == 6),
                "words in sentences analysed by hand": hand, "words in sentences analysed by machine": len(rows) - hand,
                "sentences with one top word (their head)": sum(1 for g in groups if g[3]), **dict(fig),
-               "words with a dictionary number of the Greek tree": sum(1 for r in rows if r[col["lexeme"]]), "dictionary numbers": mend_fig, "ties": tie_fig,
+               "words with a dictionary number of the Greek tree": sum(1 for r in rows if 0 < r[col["lexeme"]] < 900000), "dictionary numbers": mend_fig, "ties": tie_fig,
                "words by book": {N.BOOK[b][0]: n for b, n in sorted(books.items())},
                "by class": dict(sorted(collections.Counter(r[col["class"]] for r in rows).items())),
                "by the source's tie": {N.SOURCE_TIE[t][0]: n for t, n in sorted(collections.Counter(r[col["source's tie"]] for r in rows).items())}}
@@ -229,14 +235,16 @@ def main() -> None:
                         "lxx-glaux.db": hashlib.sha256((LXX / "lxx-glaux.db").read_bytes()).hexdigest(),
                         "lxx-glaux-dan-theodotion.db": hashlib.sha256((LXX / "lxx-glaux-dan-theodotion.db").read_bytes()).hexdigest(),
                         "lexeme-spine-macula.db": hashlib.sha256(LINKS.read_bytes()).hexdigest(),
-                        "numbered-trees": json.loads((a.trees / "build.json").read_text()).get("version", "")},
+                        "numbered-trees": json.loads((a.trees / "build.json").read_text()).get("version", ""),
+                        "shared-ids septuagint_words.parquet": hashlib.sha256((a.shared_ids / "numbers" / "septuagint_words.parquet").read_bytes()).hexdigest()},
              "figures": figures}
     (a.out / "build.json").write_text(json.dumps(build, indent=1, ensure_ascii=False) + "\n")
     card = CARD.read_text()
     marks = {"VERSION": a.version, "DATE": build["built"], "CODE": code, "W": len(rows), "BOOKS": len(books), "S": len(groups), "S_HAND": figures["sentences analysed by hand"],
              "W_HAND": hand, "W_AUTO": len(rows) - hand, "S_TOP": figures["sentences with one top word (their head)"],
              "W_TOP": fig["words at the top of their sentence (no head)"], "W_CLIMB": fig["words the source hangs on a mark or on a word it supplies: the nearest word above"],
-             "W_NUM": figures["words with a dictionary number of the Greek tree"], "W_NONUM": fig["words without a dictionary number (the New Testament does not have the word)"],
+             "W_NUM": sum(1 for r in rows if 0 < r[col["lexeme"]] < 900000), "W_OWN": fig["words whose dictionary word the New Testament does not have: a number of shared-ids"],
+             "L_OWN": len({r[col["lexeme"]] for r in rows if r[col["lexeme"]] > 900000}), "W_NONUM": fig["words without a dictionary number"],
              "W_FORM": mend_fig.get("not a word of the Greek tree: the number of the same form in the Greek New Testament", 0),
              "W_UNSETTLED": mend_fig.get("not a word of the Greek tree, and its form does not settle it: no number", 0),
              "T": len(tie_rows), "T_FORMS": tie_fig["word parts of the Tanakh with a Greek form in MACULA Hebrew"], "T_WORDS": tie_fig["Septuagint words with a tie"],

@@ -60,7 +60,13 @@ def main() -> None:
                  "GT_L": g["tree"]["id basis"]["own, the clause line's"], "GT_O": g["tree"]["id basis"]["own"],
                  "TT_S": t["tree"]["sentences"], "TT_G": t["tree"]["groups"], "TT_M": t["tree"]["id basis"]["macula"] + t["tree"]["sentences"],
                  "TT_R": t["tree"]["id basis"]["macula, by rule"], "TT_X": t["tree"]["id basis"]["macula, outermost"],
-                 "TT_N": t["tree"]["names of several written words"]}.items():
+                 "TT_N": t["tree"]["names of several written words"],
+                 "LXX_W": n["septuagint"]["words"], "LXX_L": n["septuagint"]["dictionary words"], "LXX_OWN": n["septuagint"]["by number"].get("a number of its own", 0),
+                 "LXX_NT": n["septuagint"]["by number"].get("MACULA Greek's own number (the same dictionary word, letter for letter)", 0),
+                 "LXX_TAKEN": n["septuagint"]["by number"].get("a Greek word numbered here before", 0),
+                 "LXX_BROKEN": n["septuagint"]["not made of Greek letters only, no number"]["dictionary words"],
+                 "LXX_BROKEN_W": n["septuagint"]["not made of Greek letters only, no number"]["words"],
+                 "LXX_NAMES": n["septuagint"]["names (written with a capital)"], "LXX_ONCE": n["septuagint"]["dictionary words that stand once only"]}.items():
         card = card.replace(f"@{k}@", f"{v:,}" if isinstance(v, int) else v)
     assert "@" not in card, [x for x in card.splitlines() if "@" in x][:3]
     (a.out / "README.md").write_text(card)

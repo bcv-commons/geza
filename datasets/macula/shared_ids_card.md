@@ -22,6 +22,8 @@ configs:
   - config_name: hebrew_nt_words
     default: true
     data_files: numbers/hebrew_nt_words.parquet
+  - config_name: septuagint_words
+    data_files: numbers/septuagint_words.parquet
 ---
 
 # Shared ids and numbers for the source texts
@@ -40,6 +42,8 @@ Made by rules. No person has checked it.
 
 **v0.3** adds @TT_N@ rows to `groups/tanakh_tree.parquet`: a name of several written words is a group of the Tanakh tree. Every row of v0.2 is unchanged; the build stops if one is changed or gone.
 
+**v0.4** gives the Septuagint its text number in earnest (a word's id is `3` + GLAUx's own id of the word) and numbers for its dictionary words that the Greek New Testament does not have: @LXX_OWN@ rows more in `numbers/dictionary_words.tsv`, and the new `numbers/septuagint_words.parquet`. Every other file of v0.3 is unchanged, and so is every row of v0.3's `dictionary_words.tsv`.
+
 ## The id
 
 **text number + the id inside the text.** Digits only. Without its text number, an id is MACULA's own id (or the `scg:` / `del:` id of hebrew-nt-source).
@@ -48,7 +52,7 @@ Made by rules. No person has checked it.
 |---|---|---|
 | 1 | Tanakh (Hebrew and Aramaic) | `wlc:` |
 | 2 | Greek New Testament (Nestle 1904) | `n1904:` |
-| 3 | Septuagint (reserved: its word ids do not have this shape yet) | `lxx:` |
+| 3 | Septuagint (GLAUx). A word's id is `3` + GLAUx's own id of the word, 9 digits, which says nothing of the word's place; no part or group ids | `lxx:` |
 | 4 | Hebrew New Testament, Salkinson-Ginsburg | `scg:` |
 | 5 | Hebrew New Testament, Delitzsch | `del:` |
 | 6-9 | free | |
@@ -129,12 +133,15 @@ Strong's numbers overlap between Hebrew and Greek, so the language must stand be
 |---|---|
 | 900001- | **written forms** of the Hebrew New Testaments (hebrew-nt-source's `strong`, and the n of its `lexeme` `hbo:new-<n>` + 900000), unchanged |
 | 920001- | **dictionary words** of the Hebrew New Testaments outside the lexicon |
-| 950001- | Greek words without a Strong's number of their own |
+| 950001- | Greek words without a Strong's number of their own: 7 of the New Testament, then the Septuagint's dictionary words that the New Testament does not have |
 
 - `dictionary_words.tsv`: `number`, `language`, `word`, `kind` (`name`, `other`, `unsure`), `joined` (how its forms were joined), `forms`, how many word parts carry it in each edition (`scg`, `del`), and the Greek word it mostly stands for (`greek`).
 - `written_forms.tsv`: each written form with its dictionary number, and `joined`: `by lemma`, `by the Greek word`, `not joined`.
 - `hebrew_nt_words.parquet`: `id`, `number`, `form_number` for the @PARTS@ word parts outside the lexicon, both editions.
+- `septuagint_words.parquet`: `id`, `number` for the @LXX_W@ words of the Septuagint whose dictionary word has no New Testament number in our word store and gets a number here.
 - `macula_number_fixes.tsv`: the 13 words where MACULA has `0` or a compound number, with the number to use.
+
+**The Septuagint's dictionary words.** The dictionary word is GLAUx's (its `lemma`), which a machine gave for most of the text. @LXX_L@ dictionary words made of Greek letters have no New Testament number in our store (@LXX_BROKEN@ more, on @LXX_BROKEN_W@ words, are a misreading with a loose accent, a hyphen or a numeral sign, and get no number). @LXX_NT@ of them are, letter for letter, a dictionary word of MACULA Greek with one number and take that number, and @LXX_TAKEN@ is a Greek word numbered here before; the other @LXX_OWN@ get a number of their own, in the order of the Greek letters' code points, never changed after. @LXX_NAMES@ of these are written with a capital (`kind` `name`). @LXX_ONCE@ stand once only in the Septuagint, and some of those are a misreading of a form, not a word: nothing is joined or mended here. For these rows `forms` counts the written forms, and `scg`, `del` and `greek` are empty.
 
 **How forms are joined.** @FORMS@ written forms make @WORDS@ dictionary words (@NAMES@ names); @BOTH@ words stand in both editions. Two forms are joined only if at least half of the links of each go to the same Greek word, and
 - they have the same letters (`by lemma`), or
