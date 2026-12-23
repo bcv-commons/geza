@@ -74,6 +74,9 @@ FIELD = {
     78: ("book", 35, "the book a row stands in"), 79: ("chapter", COUNT, "in the text's own numbering"), 80: ("verse", COUNT, "in the text's own numbering"),
     81: ("place in verse", COUNT, "its place among the words of its verse, from 1"),
     82: ("source's head", ID, "the word the source itself hangs a word on, in the source's own way of drawing a tree"), 83: ("source's tie", 36, "that tie, as the source names it"),
+    # 84, 85: with field 76 in a tree that has groups (lashon, 2026-12-23): a word that leads its group has its role and relation on the group, not on itself
+    84: ("role where it hangs", 4, "a word's role toward the word in field 76: that of the highest group the word leads; its own (field 9) where it leads none"),
+    85: ("relation where it hangs", 5, "its relation there, likewise (field 10)"),
     73: ("text of leans on", 33, "the source text that the id in field 60 belongs to"), 74: ("text of also leans on", 33, "the source text that the id in field 61 belongs to"),
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3

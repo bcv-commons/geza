@@ -95,12 +95,20 @@ words.columns = [field[int(c)] for c in words.columns]      # id, sentence, pare
 | 40 | part of word | Tanakh (table 21): `1` the stem of a written word, `2` a part before it, `3` a part after it |
 | 41 | verb form | Tanakh (table 22): qatal, yiqtol, wayyiqtol ... as MACULA names them |
 | 70 | pronoun kind | a pronoun (table 32): personal, demonstrative, relative, interrogative, indefinite, as MACULA names them |
+| 76 | hangs on | `words` only: the word a word hangs on; `0` at the top of a sentence |
+| 84, 85 | role, relation where it hangs | `words` only: its role and relation toward the word in field 76 (tables 4 and 5) |
 | 71 | text | the text the row belongs to (table 33): `1` Tanakh, `2` Greek New Testament. Every id in a row is an id of that text |
 
 - Greek words have fields @G_WF@; Greek groups @G_GF@.
 - Tanakh words have fields @T_WF@; Tanakh groups @T_GF@.
 - Numbers are never changed or used again; new ones are only added.
 - `numbers/` holds the whole registry: also the fields of the layers beside the trees (31 to 39) and of trees of translations (60 to 69), which no file here uses.
+
+**New in v0.4.** Fields 76, 84 and 85 on `words`: the word a word hangs on, on the word's own row. No row is added and no cell of v0.3 is changed.
+
+- **Hangs on (field 76)** says nothing the groups do not say. It is the head (field 22) of the group above the highest group the word leads; a word that leads no group hangs on the head of its own group. So a reader that wants each word's head needs no climbing, and reads this tree as it reads a text that has no groups.
+- **Its role and relation there (fields 84 and 85)** are those of that highest group, since a word that leads a group has its role and relation on the group and not on itself (its own fields 9 and 10 are then mostly `0`). Where a word leads no group they are its own 9 and 10.
+- The profile files are made by reading exactly these three fields and are the same as in v0.3.
 
 **New in v0.3.** `tanakh/old_greek.parquet` (below). No cell of v0.2 is changed.
 

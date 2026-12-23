@@ -89,8 +89,8 @@ def profile(words: list, groups: list) -> tuple:
     own_head = F["hangs on"]
 
     def hangs(w):                           # (the word it hangs on, role, relation), or None at the top of a sentence
-        if own_head in w:                   # a text that names each word's head itself and has no groups inside the clause (field 76)
-            return (by_id[w[own_head]], w[9], w[10]) if w[own_head] else None
+        if own_head in w:                   # a text that names each word's head on the word's row (field 76), with its role and relation there (84, 85; else 9, 10)
+            return (by_id[w[own_head]], w.get(84, w[9]), w.get(85, w[10])) if w[own_head] else None
         cur, g = w, group.get(w[3])
         while g is not None and g[22] == w[1]:
             cur, g = g, group.get(g[3])

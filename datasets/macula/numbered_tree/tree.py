@@ -232,6 +232,15 @@ def build(out: Path, shared: Path, text: str = "greek"):
     report = check.report(tree.words, tree.nodes)
     out.mkdir(parents=True, exist_ok=False)
     cols_w, cols_g = (greek.WORD_COLUMNS, greek_heads.NODE_COLUMNS) if text == "greek" else (hebrew.WORD_COLUMNS, hebrew.NODE_COLUMNS)
+    # the word a word hangs on, on the word's own row (v0.4, lashon): the head of the group above the highest group the word leads; 0 at the top of a sentence.
+    # Its role and relation there are that highest group's (the word's own where it leads none). The groups say the same; this is one way of reading every text.
+    group = {g["id"]: g for g in tree.nodes}
+    for x in tree.words:
+        cur, g = x, group.get(x["parent"])
+        while g is not None and g["head"] == x["id"]:
+            cur, g = g, group.get(g["parent"])
+        x["hangs on"], x["role where it hangs"], x["relation where it hangs"] = (g["head"], cur["role"], cur["relation"]) if g is not None else (0, 0, 0)
+    cols_w = cols_w + ("hangs on", "role where it hangs", "relation where it hangs")
     cols_w, cols_g = cols_w + ("text",), cols_g + ("text",)             # every row says its text (2026-12-23); the id's first digit says the same
     for r in tree.words + tree.nodes:
         r["text"] = number
