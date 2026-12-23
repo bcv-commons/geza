@@ -7,7 +7,8 @@ It reads nothing but a tree's words and groups (field numbers as column names), 
 value follows from the tree by the rules below, and 0 stands where the tree does not tell.
 
 A WRITTEN WORD is a stem (field 40 = 1) with the parts before it (2) and after it (3), in the order of the text; without field 40 every row is a word of
-its own. Its word class, language and form group are its stem's.
+its own. Its word class, language, form group (of a verb) and pronoun kind (of a pronoun) are its stem's. Rows with form group 0 and pronoun kind 0 are
+every word of the class; the finer rows repeat some of them.
 
 What a word carries, one row for each way (profile):
   - a field of the stem itself (of part 0): by the choice of stem or pattern (4) for field 20, else in the word's own form (6; the tree does not tell
@@ -40,9 +41,9 @@ HANGS = (3, 7, 8, 9)                        # article; joining word, object mark
 COPIES = lambda side, role, relation: side == 1 and relation in (2, 3) or side == 2 and role == 2
 PAIRS = 100
 COMMON = (13, 4)                            # gender: common
-PROFILE = ("language", "class", "form group", "of part", "field", "words", "carrying", "how carried", "place", "whose", "from role", "from relation", "pairs", "same", "same by chance")
-AGREEMENT = ("language", "class", "form group", "field", "side", "from role", "from relation", "words", "pairs", "same", "same by chance")
-SUMMARY = ("language", "class", "form group", "words", "fields in all", "most fields", "parts in all", "most parts")
+PROFILE = ("language", "class", "form group", "pronoun kind", "of part", "field", "words", "carrying", "how carried", "place", "whose", "from role", "from relation", "pairs", "same", "same by chance")
+AGREEMENT = ("language", "class", "form group", "pronoun kind", "field", "side", "from role", "from relation", "words", "pairs", "same", "same by chance")
+SUMMARY = ("language", "class", "form group", "pronoun kind", "words", "fields in all", "most fields", "parts in all", "most parts")
 
 
 def read(path: Path) -> list:
@@ -91,7 +92,9 @@ def profile(words: list, groups: list) -> tuple:
             cur, g = g, group.get(g[3])
         return None if g is None else (by_id[g[22]], cur[9], cur[10])
 
-    keys = lambda s: ((s[5], s[8], 0),) + (((s[5], s[8], form_group(s)),) if form_group(s) else ())
+    kind = F["pronoun kind"]
+    keys = lambda s: (((s[5], s[8], 0, 0),) + (((s[5], s[8], form_group(s), 0),) if form_group(s) else ())
+                      + (((s[5], s[8], 0, s[kind]),) if s[8] == 12 and s.get(kind) else ()))
     items = [set() for _ in written]        # (of part, field, how, place) of every written word
     fields, count, agree = [0] * len(written), collections.Counter(), collections.Counter()
     values = collections.defaultdict(collections.Counter)
@@ -144,7 +147,7 @@ def profile(words: list, groups: list) -> tuple:
     total, most = collections.Counter(), collections.Counter()
     for n, parts in enumerate(written):
         s = stem[n]
-        for key in keys(s) + ((s[5], 0, 0),):
+        for key in keys(s) + ((s[5], 0, 0, 0),):
             total[key, "words"] += 1
             total[key, "fields"] += fields[n]
             total[key, "parts"] += len(parts)

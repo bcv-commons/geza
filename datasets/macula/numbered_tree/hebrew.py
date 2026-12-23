@@ -27,7 +27,7 @@ LANGUAGE = {"H": 1, "A": 2}
 MARKS = {"person": N.PERSON, "number": N.NUMBER, "gender": N.GENDER, "state": N.STATE, "stem": N.STEM}
 NAMES = {"both": "common"}
 NONE = ("unknown: x", "unknown: v")
-WORD_COLUMNS = greek.WORD_COLUMNS[:10] + tuple(MARKS) + ("part of word", "verb form")         # the last two from 2026-12-23
+WORD_COLUMNS = greek.WORD_COLUMNS[:10] + tuple(MARKS) + ("part of word", "verb form", "pronoun kind")         # the last three from 2026-12-23
 NODE_COLUMNS = greek.NODE_COLUMNS + ("article",)
 
 
@@ -57,6 +57,7 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
         form = el.get("type") if el.get("pos") == "verb" else ""
         own["verb form"] = N.number(N.VERB_FORM, form)
         t._note("verb form", form if form and not own["verb form"] else None)
+        own["pronoun kind"] = N.number(N.PRONOUN_KIND, {"pronominal": "personal"}.get(el.get("type"), el.get("type"))) if c == 12 else 0      # a suffix is a personal pronoun
         if el.get("pos") == "suffix":
             t.suffix.add(wid)
         t.words.append(dict(id=wid, sentence=sentence, parent=parent, position=0, language=LANGUAGE[el.get("lang")], lexeme=int(m[1]) if m else 0,

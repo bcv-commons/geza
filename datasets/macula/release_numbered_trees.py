@@ -1,10 +1,12 @@
 """Package bcv-commons/numbered-trees: the Greek New Testament and the Tanakh as trees of numbers on the shared ids
 (numbered_tree/), with the card, build.json and SHA256SUMS. Nothing is uploaded.
 
-    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_numbered_trees --version v0.1 --out DIR --shared-ids RELEASE [--allow-dirty]
+    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_numbered_trees --version v0.2 --out DIR --shared-ids RELEASE [--before RELEASE] [--allow-dirty]
 
 RELEASE is a packaged shared-ids release (from v0.3: the names of several written words are in groups/tanakh_tree). The trees hold
-numbers only; the one file with words of a language is numbers/names.en.tsv.
+numbers only; the one file with words of a language is numbers/names.en.tsv. From v0.2 each tree has its profile beside it (what each
+word class carries, numbered_tree/profile.py). --before: the release before this one; the build stops if a cell of it is changed that
+CHANGED does not name, or a row is gone.
 """
 from __future__ import annotations
 
@@ -21,12 +23,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from macula import release_guard
-from macula.numbered_tree import registry
+from macula.numbered_tree import profile, registry
 from macula.numbered_tree import tree as nt
 
 ROOT = Path(__file__).resolve().parents[2]
 CARD = Path(__file__).with_name("numbered_trees_card.md")
 FOLDER = {"greek": "greek-nt", "tanakh": "tanakh"}
+CHANGED = {"greek": {"words field 11"}, "tanakh": set()}         # v0.2: a Greek pronoun's person, read from the source's form code
 BASES = {"greek": {"macula", "macula, by rule", "own, the clause line's", "own"}, "tanakh": {"macula", "macula, by rule", "macula, outermost"}}
 
 
@@ -43,11 +46,30 @@ def table(src: Path, dst: Path) -> list:
     return head
 
 
+def against(before: Path, out: Path, text: str) -> dict:
+    """{file and field: cells changed} against the release before; rows must be the same rows in the same order"""
+    changed = {}
+    for name in ("words", "groups"):
+        old, new = (pq.read_table(d / FOLDER[text] / f"{name}.parquet") for d in (before, out))
+        if old.column("1") != new.column("1"):
+            raise SystemExit(f"{text} {name}: not the rows of {before}")
+        for c in old.schema.names:
+            if c not in new.schema.names:
+                raise SystemExit(f"{text} {name}: field {c} of {before} is gone")
+            n = sum(x != y for x, y in zip(old.column(c).to_pylist(), new.column(c).to_pylist()))
+            if n:
+                changed[f"{name} field {c}"] = n
+    if set(changed) - CHANGED[text]:
+        raise SystemExit(f"{text}: cells of {before} changed: {changed}")
+    return changed
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--shared-ids", type=Path, required=True, help="a packaged shared-ids release (its build.json names the version)")
+    ap.add_argument("--before", type=Path, help="the packaged release before this one")
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
     release_guard.check(a)
@@ -62,7 +84,7 @@ def main() -> None:
         raise SystemExit(f"{a.shared_ids} is not a shared-ids release")
     a.out.mkdir(parents=True)
     (a.out / "numbers").mkdir()
-    fig, fields, names = {}, {}, None
+    fig, fields, names, prof, moved = {}, {}, None, {}, {}
     with tempfile.TemporaryDirectory() as tmp:
         for text, folder in FOLDER.items():
             work = Path(tmp) / text
@@ -74,6 +96,9 @@ def main() -> None:
             (a.out / folder).mkdir()
             fields[text] = {name: table(work / f"{name}.tsv", a.out / folder / f"{name}.parquet") for name in ("words", "groups")}
             (a.out / folder / "rules.tsv").write_text((work / "rules.tsv").read_text())
+            prof[text] = profile.build(work, a.out / folder)
+            if a.before:
+                moved[text] = against(a.before, a.out, text)
             said = (work / "names.en.tsv").read_text()
             if names not in (None, said):
                 raise SystemExit("the two trees do not have the same number tables")
@@ -82,10 +107,13 @@ def main() -> None:
     rows = [l.split("\t")[:3] for l in names.splitlines()]
     (a.out / "numbers" / "numbers.tsv").write_text("".join("\t".join(r) + "\n" for r in rows))       # the numbers alone: no word of any language but the header
     kinds = "".join(f"{k}\t{kind}\n" for k, (_, kind, _) in sorted(registry.FIELD.items()))
-    (a.out / "numbers" / "fields.tsv").write_text("field\ttable\n" + kinds)                          # a field's table; -1 an id, -2 a count, -3 other
+    (a.out / "numbers" / "fields.tsv").write_text("field\ttable\n" + kinds)                          # a field's table; -1 an id, -2 a count, -3 other, -4 a field's number
     build = {"dataset": "bcv-commons/numbered-trees", "version": a.version, "built": datetime.date.today().isoformat(), "code": code,
              "inputs": {"shared-ids": shared["version"], "greek": fig["greek"]["source"], "tanakh": fig["tanakh"]["source"]},
-             "fields": fields, "figures": fig}
+             "fields": fields, "figures": fig, "profile rows": prof}
+    if a.before:
+        build["cells changed against " + json.loads((a.before / "build.json").read_text())["version"]] = moved
+    filled = lambda text, field: sum(1 for v in pq.read_table(a.out / FOLDER[text] / "words.parquet", columns=[str(field)]).column(0).to_pylist() if v)
     (a.out / "build.json").write_text(json.dumps(build, indent=1, ensure_ascii=False) + "\n")
     g, t = fig["greek"], fig["tanakh"]
     pair = lambda x: f"{x[0]:,} of {x[1]:,}"
@@ -104,6 +132,11 @@ def main() -> None:
                  "T_HIDDEN": t["articles hidden in a preposition (no word here)"], "T_MERGED": t["sentences whose one group without class or rule is the sentence itself"],
                  "T_HEAD_A": t["the source's head mark against ours"]["agree"], "T_HEAD_W": t["the source's head mark against ours"]["our head is a word"],
                  "T_HEAD_O": t["the source's head mark against ours"]["another group"], "T_OTHER": t["report"]["words with class 90 (other)"],
+                 "G_PRON": g["pronouns whose person is read from the source's form code"], "T_WRITTEN": t["stems of written words"]["written words"],
+                 "T_ARTAFTER": t["stems of written words"].get("an article after the stem", 0), "T_VFORM": filled("tanakh", 41),
+                 "G_KIND": filled("greek", 70), "T_KIND": filled("tanakh", 70),
+                 **{f"{x}_{name}": prof[text][k] for x, text in (("G", "greek"), ("T", "tanakh"))
+                    for k, name in (("profile", "PROF"), ("agreement", "AGREE"), ("summary", "SUM"))},
                  "G_WF": " ".join(fields["greek"]["words"]), "G_GF": " ".join(fields["greek"]["groups"]),
                  "T_WF": " ".join(fields["tanakh"]["words"]), "T_GF": " ".join(fields["tanakh"]["groups"])}.items():
         card = card.replace(f"@{k}@", f"{v:,}" if isinstance(v, int) else v)

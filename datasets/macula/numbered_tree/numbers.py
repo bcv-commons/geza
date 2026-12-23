@@ -19,7 +19,8 @@ WORD_CLASS = {
 
 # A group above words: 100 + the class of its head word; then clause, a run of joined parts, and the sentence.
 GROUP_CLASS = {**{100 + k: (f"{name} group", "") for k, (name, _) in WORD_CLASS.items()},
-               200: ("clause", ""), 210: ("run of joined parts", ""), 300: ("sentence", "")}     # 300 added 2026-12-18
+               200: ("clause", ""), 210: ("run of joined parts", ""), 300: ("sentence", ""),     # 300 added 2026-12-18
+               220: ("chain of verbs with one last verb", ""), 230: ("fixed phrase for one source word", "")}      # added 2026-12-23, for trees of translations (lashon)
 
 ROLE = {
     1: ("verb", "root"), 2: ("subject", "nsubj"), 3: ("object", "obj"), 4: ("second object", "obj"), 5: ("receiver", "iobj"),
@@ -43,7 +44,7 @@ CLAUSE_TYPE = {1: ("verb left out", ""), 2: ("never had a verb", ""), 3: ("minor
 
 # Form marks of a word
 PERSON = {1: ("first", "1"), 2: ("second", "2"), 3: ("third", "3")}
-NUMBER = {1: ("singular", "Sing"), 2: ("plural", "Plur"), 3: ("dual", "Dual")}
+NUMBER = {1: ("singular", "Sing"), 2: ("plural", "Plur"), 3: ("dual", "Dual"), 4: ("trial", "Tri"), 5: ("paucal (a few)", "Pauc")}      # 4, 5 added 2026-12-23
 GENDER = {1: ("masculine", "Masc"), 2: ("feminine", "Fem"), 3: ("neuter", "Neut"), 4: ("common", "")}
 CASE = {1: ("nominative", "Nom"), 2: ("genitive", "Gen"), 3: ("dative", "Dat"), 4: ("accusative", "Acc"), 5: ("vocative", "Voc")}
 TENSE = {1: ("present", "Pres"), 2: ("imperfect", "Imp"), 3: ("future", "Fut"), 4: ("aorist", "Past"), 5: ("perfect", "Perf"),
@@ -66,7 +67,8 @@ COUNT_BASIS = {1: ("singular", ""), 2: ("numeral", ""), 3: ("quantifier", ""), 4
                8: ("negative", ""), 9: ("dual", ""), 10: ("majesty", "")}
 
 # What a word carries (the profile of a tree, profile.py), added 2026-12-23 (geza) on lashon's request
-PART_OF_WORD = {1: ("the stem (the word's main part)", ""), 2: ("before the stem", ""), 3: ("after the stem", ""), 4: ("inside the stem", "")}
+PART_OF_WORD = {1: ("the stem (the word's main part)", ""), 2: ("before the stem", ""), 3: ("after the stem", ""), 4: ("inside the stem", ""),
+                5: ("a mark over the letters (tone, stress)", ""), 6: ("the word before", ""), 7: ("the word after", ""), 8: ("the second word after", "")}
 VERB_FORM = {k: (name, "") for k, name in enumerate(("qatal", "yiqtol", "wayyiqtol", "weqatal", "imperative", "jussive", "cohortative", "infinitive construct",
                                                      "infinitive absolute", "participle active", "participle passive"), 1)}      # Hebrew and Aramaic, as the source names them
 FORM_GROUP = {1: ("with person (finite)", "Fin"), 2: ("participle", "Part"), 3: ("infinitive", "Inf")}
@@ -75,12 +77,22 @@ HOW_CARRIED = {1: ("a part of its own in the written word (a row of the tree)", 
                6: ("in the word's own form (together with others or alone: not told)", ""), 7: ("inside another part of the written word, without letters of its own", "")}
 WHOSE = {1: ("the word's own", ""), 2: ("copied from another word", "")}
 SIDE = {1: ("the word hangs on the other", ""), 2: ("the other hangs on the word", "")}
+# For the trees of translations (lashon's request of 2026-12-23): what a part of a translation says beyond the fields of a source word
+OWN_KIND = {1: ("between a noun and its owner", ""), 2: ("mark of a noun class or of agreement", ""), 3: ("the next verb has the same subject", ""),
+            4: ("the next verb has another subject", ""), 5: ("topic or focus", ""), 6: ("question", ""), 7: ("quote", ""), 8: ("filler of a fixed phrase", ""),
+            90: ("other", "")}
+OF_WHOM = {1: ("the one who acts", ""), 2: ("the one acted on", ""), 3: ("the receiver", "")}
+BASIS = {1: ("an outside aligner", ""), 2: ("the tokenizer", ""), 3: ("a kit", ""), 4: ("a rule of the grammar", ""), 5: ("the source's shape", "")}
+SHAPE = {1: ("as the source group", ""), 2: ("the same members in another order", ""), 3: ("other members", "")}
+NEXT_SUBJECT = {1: ("the same", ""), 2: ("another", "")}
+PRONOUN_KIND = {1: ("personal", "Prs"), 2: ("demonstrative", "Dem"), 3: ("relative", "Rel"), 4: ("interrogative", "Int"), 5: ("indefinite", "Ind")}      # as the source names them
 
 TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_CLASS, "role": ROLE, "relation": RELATION,
           "clause kind": CLAUSE_KIND, "clause type": CLAUSE_TYPE, "person": PERSON, "number": NUMBER, "gender": GENDER, "case": CASE, "tense": TENSE,
           "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD,
           "count kind": COUNT_KIND, "count basis": COUNT_BASIS, "part of word": PART_OF_WORD, "verb form": VERB_FORM, "form group": FORM_GROUP,
-          "how carried": HOW_CARRIED, "whose": WHOSE, "side": SIDE}
+          "how carried": HOW_CARRIED, "whose": WHOSE, "side": SIDE, "own kind": OWN_KIND, "of whom": OF_WHOM, "basis": BASIS, "shape": SHAPE,
+          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND}
 
 
 def number(table: dict, name) -> int:

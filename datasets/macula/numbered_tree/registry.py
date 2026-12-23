@@ -16,7 +16,9 @@ from . import numbers
 TABLE = {1: "language", 2: "word class", 3: "group class", 4: "role", 5: "relation", 6: "clause kind", 7: "clause type", 8: "person", 9: "number", 10: "gender",
          11: "case", 12: "tense", 13: "voice", 14: "mood", 15: "degree", 16: "state", 17: "stem",
          18: "clause mood", 19: "count kind", 20: "count basis",          # 18 to 20 added 2026-12-22 (geza), for the layers beside the trees
-         21: "part of word", 22: "verb form", 23: "form group", 24: "how carried", 25: "whose", 26: "side"}      # 21 to 26 added 2026-12-23 (geza): what a word carries
+         21: "part of word", 22: "verb form", 23: "form group", 24: "how carried", 25: "whose", 26: "side",      # 21 to 26 added 2026-12-23 (geza): what a word carries
+         27: "own kind", 28: "of whom", 29: "basis", 30: "shape", 31: "next subject",        # 27 to 31 added 2026-12-23 (geza): the trees of translations (lashon)
+         32: "pronoun kind"}                                                                  # added 2026-12-23 (geza)
 ID, COUNT, OTHER, A_FIELD = -1, -2, -3, -4
 KIND = {ID: "the number of a word, a group or a rule", COUNT: "a count or a place", OTHER: "other", A_FIELD: "the number of a field"}      # -4 added 2026-12-23
 
@@ -50,6 +52,14 @@ FIELD = {
     55: ("fields in all", COUNT, "fields carried, summed over the words"), 56: ("most fields", COUNT, "the most fields one word carries"),
     57: ("parts in all", COUNT, "parts written into the words, summed"), 58: ("most parts", COUNT, "the most parts written into one word"),
     59: ("same by chance", COUNT, "pairs that would have the same value if the two words' values had nothing to do with each other"),
+    # 60 to 69: the trees of translations, added 2026-12-23 (geza) on lashon's request. Such a tree also uses 6 (the dictionary word's number in the
+    # text's own list), 12 (number: with trial and paucal), 35, 36 and 39 (how many) and 40 (part of word).
+    60: ("leans on", ID, "the word or group of the source that a part or group of a translation stands for"), 61: ("also leans on", ID, "a second one"),
+    62: ("own kind", 27, "what a part is that the source has no word for"), 63: ("of whom", 28, "whose person and number a part says"),
+    64: ("sure", COUNT, "how sure, 0 to 3"), 65: ("basis", 29, "what a row's tie to the source rests on"), 66: ("shape", 30, "a group against its source group"),
+    67: ("written form", ID, "the number of the form in the text's own list of forms"), 68: ("next subject", 31, ""),
+    69: ("negation", COUNT, "1: the part says not"),
+    70: ("pronoun kind", 32, "of a pronoun, as the source names it; in a profile 0: every pronoun"),     # added 2026-12-23 (geza), a further key of the profile (lashon)
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3
 BY_NAME = {name: k for k, (name, _, _) in FIELD.items()}

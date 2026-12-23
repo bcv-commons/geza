@@ -25,7 +25,7 @@ JOINED = re.compile(rf"(?:\d?a?and)?(?:Conj\d+{_ONE}x?|a?\d*{_ONE}(?:(?:and|a)\d
                     rf"|(?:Cl|CL){{2,}}\d?|EitherOr\d*{_ONE})")
 NOUNISH = {"noun", "np", "pron", "num", "nump"}
 MARKER = {"conj", "ptcl"}
-WORD_COLUMNS = ("id", "sentence", "parent", "position", "language", "lexeme", "sub", "class", "role", "relation") + tuple(MARKS)
+WORD_COLUMNS = ("id", "sentence", "parent", "position", "language", "lexeme", "sub", "class", "role", "relation") + tuple(MARKS) + ("pronoun kind",)   # the last from 2026-12-23
 NODE_COLUMNS = ("id", "sentence", "parent", "class", "role", "relation", "head", "first", "last", "kind", "rule", "prep")
 
 
@@ -81,6 +81,7 @@ class Tree:
             if said:            # the source says a pronoun's person only in its form code (P-1GS: first person), 2026-12-23
                 marks["person"] = int(said[1])
                 self.pronoun_persons += 1
+            marks["pronoun kind"] = N.number(N.PRONOUN_KIND, el.get("type")) if cls == 12 else 0
             self.words.append(dict(id=wid, sentence=sentence, parent=parent, position=len(self.words) + 1, language=3,
                                    lexeme=int(m[1]) if m else 0, sub=(ord(m[2]) - 96) if m and m[2] else 0,
                                    **{"class": cls}, role=role, relation=0, **marks))
