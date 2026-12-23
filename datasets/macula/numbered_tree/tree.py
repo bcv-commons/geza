@@ -164,11 +164,12 @@ def table(rows: list, by: dict, roots: list, earlier: dict, taken: dict, text: s
              "cat": r["cat"], "rule": r["rule"], "id": T + r["id"], "id_basis": r["id_basis"], "macula_nodes": r["nodes"]} for r in rows], dict(basis)
 
 
-def old_greek(given: list) -> tuple:
+def old_greek(given: list, swapped: bool = True) -> tuple:
     """The old Greek translation's dictionary word for a Tanakh word, in the Greek tree's numbering. given: (word, MACULA Hebrew's number, its
     Greek form). MACULA Hebrew numbers some forms as older lists do (a form of "I", "you", "be", "say" with a number of its own), and
     MACULA Greek has no such word. There the number is the one MACULA Greek gives the same written form in the New Testament, where it gives
-    that form one number in 9 of 10 places; else no number (0). Gives rows (word, number, the source's number or 0) and figures."""
+    that form one number in 9 of 10 places; else no number (0). Gives rows (word, number, the source's number or 0) and figures.
+    swapped: the forms are MACULA Hebrew's, which swap xi and chi; False for forms of another source (the Septuagint's own words)."""
     import re
     import unicodedata
     fold = lambda s: "".join(c for c in unicodedata.normalize("NFD", s.lower()) if unicodedata.category(c) != "Mn").replace("ς", "σ")
@@ -186,7 +187,7 @@ def old_greek(given: list) -> tuple:
             rows.add((i, n, 0))
             fig["the source's number is a word of the Greek tree"] += 1
             continue
-        c = by.get(fold(form.translate(swap)))
+        c = by.get(fold(form.translate(swap) if swapped else form))
         top, k = c.most_common(1)[0] if c else (0, 0)
         if top and 10 * k >= 9 * sum(c.values()):
             rows.add((i, top, n))

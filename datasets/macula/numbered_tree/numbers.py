@@ -48,7 +48,7 @@ NUMBER = {1: ("singular", "Sing"), 2: ("plural", "Plur"), 3: ("dual", "Dual"), 4
 GENDER = {1: ("masculine", "Masc"), 2: ("feminine", "Fem"), 3: ("neuter", "Neut"), 4: ("common", "")}
 CASE = {1: ("nominative", "Nom"), 2: ("genitive", "Gen"), 3: ("dative", "Dat"), 4: ("accusative", "Acc"), 5: ("vocative", "Voc")}
 TENSE = {1: ("present", "Pres"), 2: ("imperfect", "Imp"), 3: ("future", "Fut"), 4: ("aorist", "Past"), 5: ("perfect", "Perf"),
-         6: ("pluperfect", "Pqp")}
+         6: ("pluperfect", "Pqp"), 7: ("future perfect", "")}          # 7 added 2026-12-23, the Septuagint
 VOICE = {1: ("active", "Act"), 2: ("middle", "Mid"), 3: ("passive", "Pass"), 4: ("middle or passive", "")}
 MOOD = {1: ("indicative", "Ind"), 2: ("subjunctive", "Sub"), 3: ("optative", "Opt"), 4: ("imperative", "Imp"),
         5: ("infinitive", "Inf"), 6: ("participle", "Part")}
@@ -82,7 +82,12 @@ OWN_KIND = {1: ("between a noun and its owner", ""), 2: ("mark of a noun class o
             4: ("the next verb has another subject", ""), 5: ("topic or focus", ""), 6: ("question", ""), 7: ("quote", ""), 8: ("filler of a fixed phrase", ""),
             90: ("other", "")}
 OF_WHOM = {1: ("the one who acts", ""), 2: ("the one acted on", ""), 3: ("the receiver", "")}
-BASIS = {1: ("an outside aligner", ""), 2: ("the tokenizer", ""), 3: ("a kit", ""), 4: ("a rule of the grammar", ""), 5: ("the source's shape", "")}
+BASIS = {1: ("an outside aligner", ""), 2: ("the tokenizer", ""), 3: ("a kit", ""), 4: ("a rule of the grammar", ""), 5: ("the source's shape", ""),
+         6: ("the source's analysis, made by hand", ""), 7: ("the source's analysis, made by machine", ""),       # 6, 7 added 2026-12-23, the Septuagint (lashon)
+         # 8 to 11: a tie that a source gives as a written form, not as a place (MACULA Hebrew's Greek form of a word part), placed in the verse
+         8: ("the form the source gives stands once in the verse", ""), 9: ("the form stands several times and as many claim it: in order", ""),
+         10: ("the form stands several times: the one nearest to where the neighbouring ties point", ""),
+         11: ("the form is not in the verse, a word with the same dictionary number is: the nearest", "")}
 SHAPE = {1: ("as the source group", ""), 2: ("the same members in another order", ""), 3: ("other members", "")}
 NEXT_SUBJECT = {1: ("the same", ""), 2: ("another", "")}
 # The texts, as bcv-commons/shared-ids numbers them (its texts.tsv); further source texts go on from 6. Values from LOCAL are no text of this table:
@@ -91,6 +96,16 @@ TEXT = {1: ("Tanakh (Westminster Leningrad Codex)", ""), 2: ("Greek New Testamen
         4: ("Hebrew New Testament, Salkinson-Ginsburg", ""), 5: ("Hebrew New Testament, Delitzsch", "")}
 LOCAL = 1000
 ELSEWHERE = {1: ("on another group with the same words", ""), 2: ("on the group above", "")}       # added 2026-12-23, the layers' roles table
+# The books, by their usual three-letter codes (codes, not words of a language). 1 to 66 as MACULA numbers them in its ids; from 67 the books the
+# Septuagint has beyond them, and DNT, the second Greek Daniel (Theodotion's). Added 2026-12-23; fixed once, further books go on at the end.
+BOOK = {n: (code, "") for n, code in enumerate(
+    "GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL "
+    "MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV "
+    "TOB JDT WIS SIR BAR LJE SUS BEL 1MA 2MA 3MA 4MA 1ES ODA PSS DNT".split(), 1)}
+# A tie as a source itself names it, in the source's own way of drawing a tree (the Ancient Greek Dependency Treebank's labels, which GLAUx uses).
+SOURCE_TIE = {n: (code, "") for n, code in enumerate(
+    "PRED SBJ OBJ ATR ADV PNOM OCOMP APOS COORD AuxP AuxC AuxY AuxZ AuxX AuxG AuxK ExD MWE MWE2 CO GAP UNLINKED "
+    "PRED_CO SBJ_CO OBJ_CO ATR_CO ADV_CO PNOM_CO OCOMP_CO APOS_CO ExD_CO MWE_CO AuxY_CO UNLINKED_CO".split(), 1)}
 PRONOUN_KIND = {1: ("personal", "Prs"), 2: ("demonstrative", "Dem"), 3: ("relative", "Rel"), 4: ("interrogative", "Int"), 5: ("indefinite", "Ind")}      # as the source names them
 
 TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_CLASS, "role": ROLE, "relation": RELATION,
@@ -98,7 +113,7 @@ TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_C
           "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD,
           "count kind": COUNT_KIND, "count basis": COUNT_BASIS, "part of word": PART_OF_WORD, "verb form": VERB_FORM, "form group": FORM_GROUP,
           "how carried": HOW_CARRIED, "whose": WHOSE, "side": SIDE, "own kind": OWN_KIND, "of whom": OF_WHOM, "basis": BASIS, "shape": SHAPE,
-          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE}
+          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE, "book": BOOK, "source's tie": SOURCE_TIE}
 
 
 def number(table: dict, name) -> int:
