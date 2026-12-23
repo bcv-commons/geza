@@ -86,7 +86,11 @@ def profile(words: list, groups: list) -> tuple:
         stem.append(s[0])
     by_id = {w[1]: w for w in words}
 
+    own_head = F["hangs on"]
+
     def hangs(w):                           # (the word it hangs on, role, relation), or None at the top of a sentence
+        if own_head in w:                   # a text that names each word's head itself and has no groups inside the clause (field 76)
+            return (by_id[w[own_head]], w[9], w[10]) if w[own_head] else None
         cur, g = w, group.get(w[3])
         while g is not None and g[22] == w[1]:
             cur, g = g, group.get(g[3])

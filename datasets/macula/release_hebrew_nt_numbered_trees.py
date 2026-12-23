@@ -5,8 +5,9 @@
 TREES is a packaged numbered-trees release (its Tanakh tree says which tie a slot of a MACULA rule is), IDS a packaged shared-ids release
 (the numbers of the dictionary words that only the Hebrew New Testaments have). The words, their classes and dictionary words are those of
 hebrew-nt-source; head, tie, person, number, gender, state, stem and verb form are a tagger's, from hebrew-nt-analysis. One row per word part,
-on the shared ids of texts 4 (Salkinson-Ginsburg) and 5 (Delitzsch); numbers only. The analysis gives a word part its head and no groups, so
-a row says the word it hangs on (field 76) in place of a group.
+on the shared ids of texts 4 (Salkinson-Ginsburg) and 5 (Delitzsch); numbers only. The analysis gives a word part its head and no word groups, so
+a row says the word it hangs on (field 76). Its clauses are the groups (class 200): a word's field 3 is its clause, so that a reader of the
+numbered trees runs on these texts too (lashon, 2026-12-23).
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ import pyarrow.parquet as pq
 from macula import release_guard
 from macula.numbered_tree import hebrew
 from macula.numbered_tree import numbers as N
+from macula.numbered_tree import profile
 from macula.numbered_tree import registry
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,7 +36,9 @@ CARD = Path(__file__).with_name("hebrew_nt_numbered_trees_card.md")
 SOURCE = ("v0.7", "d06b78ee", D / "releases-2026-12-22/hebrew-nt-source-v0.7")
 ANALYSIS = ("v0.22", D / "releases-2026-12-10/hebrew-nt-analysis-v0.22")
 TEXTS = {"salkinson": ("heb_scg", 4), "delitzsch": ("heb_mod", 5)}
-FIELDS = ("id", "language", "lexeme", "sub", "class", "role", "relation", "person", "number", "gender", "state", "stem", "part of word", "verb form",
+GROUP_FIELDS = ("id", "parent", "class", "head", "first", "last", "kind", "sure of a thousand", "text")
+KIND = {"vc": 1, "nc": 2}
+FIELDS = ("id", "parent", "language", "lexeme", "sub", "class", "role", "relation", "person", "number", "gender", "state", "stem", "part of word", "verb form",
           "hangs on", "sure of a thousand", "text")
 ROLE = {"v": 1, "vc": 1, "s": 2, "o": 3, "o2": 4, "io": 5, "p": 6, "pp": 7, "adv": 7}
 JOINING = 51                                                # the class of a joining word: in a run it is the joining word on its group, not a joined part
@@ -115,6 +119,36 @@ def text(out: Path, name: str, ids: Path, slot: dict) -> dict:
             else:
                 head[i], sure[i] = h, round(1000 * p["head_p"])
     fig["ties cut where the heads went round (the least sure of the round)"] = cut_cycles(head, sure)
+    # the clauses, as groups: a clause's id is made by MACULA's rule (first part, number of parts, level 6: a cut of our own)
+    seg = {(r["book"], r["chapter"], r["verse"], r["seg"]): r["clause"] for r in pq.read_table(A / "scheme/segments.parquet").to_pylist()}
+    members = collections.defaultdict(list)
+    for w in words:
+        c = seg.get((w["book"], w["chapter"], w["verse"], w["seg"]))
+        if c is None:                                       # a stretch of the tagger's that the clause tables keep no clause for
+            fig["parts in no clause of the analysis: field 3 is 0"] += 1
+        else:
+            members[c].append(at[key(w)])
+    cid = {c: int(f"{min(ps)}{len(ps):03d}6") for c, ps in members.items()}
+    clause_of = {i: cid[c] for c, ps in members.items() for i in ps}
+    stem_of = {i // 10: i for i, r in parts.items() if int(r["carrier"])}
+    up, up_sure, groups = {}, {}, []
+    scheme = pq.read_table(A / "scheme/clauses.parquet", columns=["clause", "parent", "parent_p", "pred", "kind"]).to_pylist()
+    for r in scheme:
+        if r["clause"] not in cid:
+            fig["clauses without a word: no group"] += 1
+        elif r["parent"] and r["parent"] in cid:
+            up[cid[r["clause"]]], up_sure[cid[r["clause"]]] = cid[r["parent"]], round(1000 * (r["parent_p"] or 0))
+    fig["clause parents cut where they went round (the least sure of the round)"] = cut_cycles(up, up_sure)
+    for r in scheme:
+        if r["clause"] in cid:
+            g, ps = cid[r["clause"]], members[r["clause"]]
+            pred = stem_of.get(sid(r["pred"]), 0) if r["pred"] else 0
+            if pred and pred not in ps:
+                fig["clauses whose predicate stands outside them: no head"] += 1
+                pred = 0
+            groups.append([g, up.get(g, 0), 200, pred, min(ps), max(ps), KIND.get(r["kind"], 0), up_sure.get(g, 0) if g in up else 0, number])
+    if len({g[0] for g in groups}) != len(groups) or set(cid.values()) != {g[0] for g in groups} or {g[0] for g in groups} & set(parts):
+        raise SystemExit(f"{name}: clause ids not unique, a clause of words without a row, or a clause id that is a word's")
     stem = {}                                               # a written word: the part the word stands on is its stem, the others stand before or after it
     by_word = collections.defaultdict(list)
     for i, r in parts.items():
@@ -155,7 +189,7 @@ def text(out: Path, name: str, ids: Path, slot: dict) -> dict:
             rel = 0                                         # a tie is a tie to a head
         if not role and not rel and label not in ("", "root"):
             fig["parts with a head whose tie has no number here"] += i in head
-        rows.append([i, 1, lexeme, sub, cls, role, rel, own["person"], own["number"], own["gender"], own["state"], own["stem"], stem[i], 0,
+        rows.append([i, clause_of.get(i, 0), 1, lexeme, sub, cls, role, rel, own["person"], own["number"], own["gender"], own["state"], own["stem"], stem[i], 0,
                      head.get(i, 0), sure.get(i, 0) if i in head else 0, number])
     forms = {at[key(w)]: N.number(N.VERB_FORM, w["form"]) for w in words if w["form"]}
     roles = {at[key(w)]: ROLE.get(w["role"], 0) for w in words if w["role"]}       # the clause tagger's own role of a word: the verb or predicate of its clause
@@ -176,9 +210,13 @@ def text(out: Path, name: str, ids: Path, slot: dict) -> dict:
             if seen > 500:
                 raise SystemExit(f"{name}: heads still go round at {r[0]}")
     (out / name).mkdir(parents=True)
-    pq.write_table(pa.table({str(registry.BY_NAME[f]): pa.array([r[n] for r in rows], pa.int64()) for n, f in enumerate(FIELDS)}), out / name / "words.parquet", compression="zstd")
+    for file, fields, table in (("words", FIELDS, rows), ("groups", GROUP_FIELDS, sorted(groups))):
+        pq.write_table(pa.table({str(registry.BY_NAME[f]): pa.array([r[n] for r in table], pa.int64()) for n, f in enumerate(fields)}), out / name / f"{file}.parquet", compression="zstd")
+    prof = profile.build(out / name, out / name)           # what each word class carries, as for the two trees; a word's head is its field 76
     filled = lambda f: sum(1 for r in rows if r[col[f]])                                                # noqa: E731
     return {"word parts": len(rows), "written words": len(by_word), "with a head": len(head), **dict(fig),
+            "profile": prof, "clauses": len(groups), "clauses with a parent": len(up), "clauses with a head": sum(1 for g in groups if g[3]),
+            "clauses by kind": dict(sorted(collections.Counter(g[6] for g in groups).items())),
             "filled": {f: filled(f) for f in ("role", "relation", "person", "number", "gender", "state", "stem", "verb form")},
             "by class": dict(sorted(collections.Counter(r[col["class"]] for r in rows).items())),
             "sure of the head, in tenths": dict(sorted(collections.Counter(min(r[col["sure of a thousand"]] // 100, 9) for r in rows if r[col["hangs on"]]).items()))}
@@ -216,11 +254,16 @@ def main() -> None:
     (a.out / "build.json").write_text(json.dumps(build, indent=1, ensure_ascii=False) + "\n")
     card = CARD.read_text()
     marks = {"VERSION": a.version, "DATE": build["built"], "CODE": code, "TREES": trees["version"], "SHARED": shared["version"], "SOURCE": f"{SOURCE[0]} (`{SOURCE[1]}`)",
-             "ANALYSIS": ANALYSIS[0], "SLOTS": len(slot), "FIELDS": " ".join(str(registry.BY_NAME[f]) for f in FIELDS)}
+             "ANALYSIS": ANALYSIS[0], "SLOTS": len(slot), "FIELDS": " ".join(str(registry.BY_NAME[f]) for f in FIELDS),
+             "GFIELDS": " ".join(str(registry.BY_NAME[f]) for f in GROUP_FIELDS)}
     for x, m in (("S", fig["salkinson"]), ("D", fig["delitzsch"])):
         marks |= {f"{x}_W": m["word parts"], f"{x}_WW": m["written words"], f"{x}_H": m["with a head"], f"{x}_TOP": m.get("parts at the top of their verse: no head", 0),
                   f"{x}_NOROW": m.get("parts the tagger gives no row (an article without letters of its own, a few others): no head", 0),
                   f"{x}_SELF": m.get("parts named as their own head: no head", 0), f"{x}_CUT": m["ties cut where the heads went round (the least sure of the round)"],
+                  f"{x}_PROF": m["profile"]["profile"], f"{x}_AGREE": m["profile"]["agreement"], f"{x}_SUM": m["profile"]["summary"],
+                  f"{x}_C": m["clauses"], f"{x}_CP": m["clauses with a parent"], f"{x}_CH": m["clauses with a head"],
+                  f"{x}_NOCL": m.get("parts in no clause of the analysis: field 3 is 0", 0),
+                  f"{x}_CCUT": m["clause parents cut where they went round (the least sure of the round)"],
                   f"{x}_NEW": m.get("parts with a dictionary word only the Hebrew New Testaments have", 0), f"{x}_NOTIE": m.get("parts with a head whose tie has no number here", 0),
                   f"{x}_SURE": sum(v for k, v in m["sure of the head, in tenths"].items() if k >= 9), f"{x}_UNSURE": sum(v for k, v in m["sure of the head, in tenths"].items() if k < 5),
                   **{f"{x}_{f.upper().replace(' ', '')}": n for f, n in m["filled"].items()}}

@@ -69,7 +69,7 @@ FIELD = {
     # 75: the old Greek translation's dictionary word beside the Tanakh tree (lashon, 2026-12-23): field 6 is in the Greek tree's numbering
     75: ("source's number", OTHER, "the number the source itself gives, where field 6 is not that number; 0: field 6 is the source's"),
     # 76, 77: a text whose analysis gives each word part its head and no groups (the two Hebrew New Testaments), added 2026-12-23 (geza)
-    76: ("hangs on", ID, "the word a word hangs on; fields 9 and 10 name the tie"), 77: ("sure of a thousand", COUNT, "how sure a model is of field 76, 0 to 1000"),
+    76: ("hangs on", ID, "the word a word hangs on; fields 9 and 10 name the tie"), 77: ("sure of a thousand", COUNT, "how sure a model is of what a row hangs on (field 76 of a word, field 3 of a group), 0 to 1000"),
     73: ("text of leans on", 33, "the source text that the id in field 60 belongs to"), 74: ("text of also leans on", 33, "the source text that the id in field 61 belongs to"),
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3

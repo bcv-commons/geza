@@ -14,6 +14,10 @@ configs:
     data_files: salkinson/words.parquet
   - config_name: delitzsch_words
     data_files: delitzsch/words.parquet
+  - config_name: salkinson_groups
+    data_files: salkinson/groups.parquet
+  - config_name: delitzsch_groups
+    data_files: delitzsch/groups.parquet
 ---
 
 # The two Hebrew New Testaments as numbered word parts with their heads
@@ -34,16 +38,19 @@ Salkinson and Ginsburg's and Delitzsch's Hebrew New Testaments, one row per word
 | File | Salkinson-Ginsburg (`salkinson/`, text 4) | Delitzsch (`delitzsch/`, text 5) | One row per |
 |---|---|---|---|
 | `words.parquet` | @S_W@ | @D_W@ | word part (a Hebrew word is cut into its parts: "and", "the", a suffix) |
+| `groups.parquet` | @S_C@ | @D_C@ | clause (the only groups here) |
+| `profile.parquet`, `agreement.parquet`, `summary.parquet` | @S_PROF@, @S_AGREE@, @S_SUM@ | @D_PROF@, @D_AGREE@, @D_SUM@ | what each word class carries, made by the program of bcv-commons/numbered-trees and described in its card. Here "the word it hangs on" is field 76 |
 
 `numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees. English is only in `names.en.tsv`.
 
-All columns are whole numbers; a column's name is its field number; `0` means "none" or "not known". Fields: @FIELDS@.
+All columns are whole numbers; a column's name is its field number; `0` means "none" or "not known". Fields of `words`: @FIELDS@. Of `groups`: @GFIELDS@.
 
 ## The fields
 
 | Field | Name | |
 |---|---|---|
 | 1 | id | the word part: the text's number (4 or 5) and hebrew-nt-source's part id |
+| 3 | parent | the clause the part stands in (field 1 of `groups`) |
 | 5 | language | always `1`, Hebrew |
 | 6, 7 | lexeme, sub | the dictionary word, numbered as in the Tanakh tree (a number and its letter). A dictionary word that only the Hebrew New Testaments have has shared-ids' number (from 920001; Salkinson @S_NEW@ parts, Delitzsch @D_NEW@) |
 | 8 | class | word class (table 2); a noun that the analysis marks as a name is `11` |
@@ -57,9 +64,23 @@ All columns are whole numbers; a column's name is its field number; `0` means "n
 | 41 | verb form | table 22 |
 | 71 | text | `4` or `5`: the text of the row's ids |
 
+`groups`: one row per clause, so that a reader of the numbered trees runs on these texts too.
+
+| Field | Name | |
+|---|---|---|
+| 1 | id | the clause: its first word part, the number of its parts (3 digits) and `6`, by MACULA's rule for ids (a cut of our own has level 6) |
+| 3 | parent | the clause it hangs in; `0`: none |
+| 8 | class | always `200`, clause |
+| 22 | head | the part its verb, or its predicate without verb, stands on; `0`: the analysis names none |
+| 23, 24 | first, last | its first and last word part |
+| 25 | kind | `1` with verb, `2` without |
+| 77 | sure of a thousand | how sure the model is of field 3 |
+| 71 | text | `4` or `5` |
+
 ## What to know before using it
 
-- **No groups.** The analysis gives every word part a head and no word groups, so there is no `groups` file, and no field 2, 3 or 4. A part hangs on a word (field 76), where in the numbered trees it hangs on a group (field 3). The clauses of the two texts are in bcv-commons/hebrew-nt-analysis, on its own keys.
+- **The only groups are clauses.** The analysis gives every word part a head and no word groups between a word and its clause. So a part's field 3 is its clause, and what it hangs on inside the clause is a word (field 76), where in the numbered trees it is a group. There is no sentence (field 2) and no place in it (field 4). A clause's parts need not be one stretch of the text.
+- **Clauses.** Salkinson @S_C@, Delitzsch @D_C@; with a parent clause @S_CP@ and @D_CP@ (a parent that went round was cut: @S_CCUT@ and @D_CCUT@); with a head @S_CH@ and @D_CH@. Parts in no clause of the analysis (field 3 is `0`): @S_NOCL@ and @D_NOCL@. The clause tagger and its figures are described in the card of bcv-commons/hebrew-nt-analysis.
 - **Heads.** Salkinson: @S_H@ of @S_W@ parts have a head, Delitzsch @D_H@ of @D_W@. Without one: the top part of each verse (@S_TOP@ and @D_TOP@), parts the tagger gives no row, mostly an article that has no letters of its own (@S_NOROW@ and @D_NOROW@), and parts the model named as their own head (@S_SELF@ and @D_SELF@).
 - **Rounds are cut.** The model decides each head by itself, so heads can go round (a hangs on b, b on a). The least sure tie of each round is cut: @S_CUT@ in Salkinson, @D_CUT@ in Delitzsch. After that every part leads up to a part without a head.
 - **How sure.** The model's own figure, not checked against a hand-made tree of these texts. At 900 or more: @S_SURE@ and @D_SURE@ heads. Under 500: @S_UNSURE@ and @D_UNSURE@.
