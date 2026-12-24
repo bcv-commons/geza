@@ -44,6 +44,7 @@ Every word of the Septuagint as a row of numbers, in the style of bcv-commons/nu
 | `profile.parquet`, `agreement.parquet`, `summary.parquet` | @PROF@, @AGREE@, @SUM@ | what each word class carries, and the indices of synthesis (new in v0.3; below) |
 | `profile-method.md` | | how these three are measured: the method, apart from the program |
 | `numbers/plain.tsv` | | the plain value of a field (field, value): carried, but not marked |
+| `numbers/names.ud.tsv`, `numbers/names.unimorph.tsv` | | the tag Universal Dependencies and UniMorph use for a number, where they have one (`fit` 1 the same, 2 near) |
 
 `numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees. English is only in `names.en.tsv`; a book's name there is its usual three-letter code.
 

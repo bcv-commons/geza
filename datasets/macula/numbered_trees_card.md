@@ -58,6 +58,7 @@ Made by rules from MACULA's trees. No person has checked it. It holds only what 
 | `tanakh/old_greek.parquet` | @OG_ROWS@ | the old Greek translation's dictionary word for a word part of the Tanakh (below; new in v0.3) |
 | `profile-method.md` | | how the profile, the summary and the indices of synthesis are measured: the method, apart from the program (new in v0.5) |
 | `numbers/plain.tsv` | | the plain value of a field (field, value): carried, but not marked (new in v0.5) |
+| `numbers/names.ud.tsv`, `numbers/names.unimorph.tsv` | | the tag Universal Dependencies and UniMorph use for a number, where they have one (`fit` 1 the same, 2 near) |
 | `numbers/numbers.tsv` | | every table, field and value number, without names |
 | `numbers/fields.tsv` | | for each field the table its values come from (`-1` an id, `-2` a count, `-3` other, `-4` the number of a field) |
 | `numbers/names.en.tsv` | | the English name of every number. The only file with words of a language |

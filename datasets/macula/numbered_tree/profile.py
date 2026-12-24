@@ -36,6 +36,7 @@ import csv
 from pathlib import Path
 
 from . import numbers as N
+from . import other_names
 from . import registry
 
 F = registry.BY_NAME
@@ -240,7 +241,8 @@ def build(tree: Path, out: Path) -> dict:
 
 
 def ship(root: Path) -> None:
-    """The written method and the plain values, into a release that has a profile: profile-method.md and numbers/plain.tsv"""
+    """Into a release that has a profile: the written method (profile-method.md), the plain values (numbers/plain.tsv) and the names others use for our numbers"""
+    other_names.write(root / "numbers")
     (root / "profile-method.md").write_text(METHOD_FILE.read_text())
     with open(root / "numbers" / "plain.tsv", "x", encoding="utf-8") as f:
         f.write("field\tvalue\n" + "".join(f"{k}\t{v}\n" for k, vs in sorted(N.PLAIN.items()) for v in vs))

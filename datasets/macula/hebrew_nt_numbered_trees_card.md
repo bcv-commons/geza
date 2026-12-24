@@ -43,7 +43,7 @@ Salkinson and Ginsburg's and Delitzsch's Hebrew New Testaments, one row per word
 
 **New in v0.2.** `summary` gains fields 88 to 96, the indices of synthesis as numbered-trees v0.5 defines them (its card, and `profile-method.md` here: the method, written apart from the program). `numbers/plain.tsv` lists the plain value of a field. `build.json`, "profile record", says how each of the two texts was measured. No cell of v0.1 is changed; `words`, `groups`, `profile` and `agreement` are the same files.
 
-`profile-method.md` is the method of the profile and of the indices of synthesis; `numbers/plain.tsv` the plain values it uses. `numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees. English is only in `names.en.tsv`.
+`profile-method.md` is the method of the profile and of the indices of synthesis; `numbers/plain.tsv` the plain values it uses. `numbers/names.ud.tsv` and `numbers/names.unimorph.tsv` give the tag Universal Dependencies and UniMorph use for a number, where they have one (`fit` 1 the same, 2 near). `numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees. English is only in `names.en.tsv`.
 
 All columns are whole numbers; a column's name is its field number; `0` means "none" or "not known". Fields of `words`: @FIELDS@. Of `groups`: @GFIELDS@.
 
