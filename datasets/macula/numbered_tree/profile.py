@@ -61,6 +61,19 @@ def per(a: int, b: int) -> int:
     return (2000 * a + b) // (2 * b) if b else 0
 
 
+def parts_known(rows: list, length: int) -> int | None:
+    """Method 2 (profile_method.md, part C): the parts of one written word whose rows may lie inside each other. rows: (where it is, first letter, last
+    letter), fields 97, 100 and 101; length: the letters of the word. None: not known. Not used for the texts made here: each of their rows is one part."""
+    if not rows or any(where in (0, 4, 5) for where, _, _ in rows):
+        return None
+    pieces = {(a, b) for where, a, b in rows if where in (1, 2)}
+    letters = {p: set(range(p[0], p[1] + 1)) for p in pieces}
+    # a piece that is nothing but smaller pieces side by side is no part of its own
+    own = {p for p in pieces if set().union(*(letters[q] for q in pieces if letters[q] < letters[p])) != letters[p]}
+    rest = set(range(1, length + 1)) - set().union(*letters.values())          # letters no row covers: one part more, in however many stretches
+    return len(own) + bool(rest)
+
+
 def read(path: Path) -> list:
     """rows as {field number: value}; a parquet file or the builder's tsv"""
     if path.suffix == ".parquet":

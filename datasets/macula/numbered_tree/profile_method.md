@@ -1,6 +1,6 @@
 # How much a word carries: the method of the profile and of the indices of synthesis
 
-Method 1, 2026-12-23. Written apart from any program, so that a table made by another hand can be checked against the method and not only against its maker. Numbers are field numbers and table numbers of the registry (`numbers/fields.tsv`, `numbers/numbers.tsv`; names in `numbers/names.en.tsv`); nothing here depends on a name in any language.
+Method 1, 2026-12-23 (parts A and B); method 2, 2026-12-24 (part C: what changes where a table has field 98). Written apart from any program, so that a table made by another hand can be checked against the method and not only against its maker. Numbers are field numbers and table numbers of the registry (`numbers/fields.tsv`, `numbers/numbers.tsv`; names in `numbers/names.en.tsv`); nothing here depends on a name in any language.
 
 Part A is the method, free of any one language. Part B says what the maker of a text's tables must put on record. Where a step needs a judgement and not a count it is marked **J**; those are the places where two makers can differ.
 
@@ -89,7 +89,7 @@ A translation has no word classes: only the class of the source word a word is t
 ## Part B: the record of a text
 
 Whoever makes a text's tables says, in the release's `build.json` under "profile record":
-1. the number of the method (this is 1);
+1. the number of the method (1; or 2, where part C is used);
 2. the program and its commit;
 3. the tree: which table of words and groups, at which version;
 4. the fields counted and the plain values, as used (they are the method's; said again so that a change shows);
@@ -97,3 +97,47 @@ Whoever makes a text's tables says, in the release's `build.json` under "profile
 6. the figures that came out: the summary rows of any word, of class 10 and of class 20 for each text and language.
 
 With the record, the tree at its version and this method, another hand gets the same tables; where it does not, the difference is in a J.
+
+## Part C: method 2, for a text whose rows may lie inside each other
+
+In a text with field 98 a row need not be a piece of the word cut off from the others: a row over the whole word and a row for its ending can stand side by side, two rows can say the same letters, and a row's place may not be known. Method 2 is method 1 with the steps below in place of A1 and A3 (p) and with additions to A4 and A5. A text without field 98 has the same figures under both methods.
+
+### C1. The written word and its stem
+- A **written word** is the rows that share field 98. A written word without any row is counted too: it has class 91 and carries no field.
+- Its **stem** (for the key of A4 and A7) is the row over the whole word that names a source word in field 60; of several the one with the greatest sureness (64), then the smaller id in 60. If there is none, the row with 97 = 4 or 5 that names a source word, chosen in the same way. If there is none either, the word has class 91. (This settles J5 for such a text.)
+
+### C2. Which rows carry a field
+A row with field 97 = 1, 2, 3 or 4: a piece of the word says the value (or its absence does), even where the place is not known (4). A row with 97 = 5 does **not** carry: the word stands for a source word that has the value, and nobody has yet seen that the word says it. A value said by two rows of one word is counted for each, as in A3.
+
+### C3. The parts of a word
+Take the rows with 97 = 1 or 2.
+1. A **piece** is a pair of first and last letter (100, 101); rows with the same pair are one piece.
+2. A piece whose letters are exactly those of smaller pieces inside it, taken together, is no part of its own.
+3. The parts are the pieces left, and one more if any letter of the word lies in no piece at all (one, in however many stretches those letters stand: a stem around a piece in its middle is one stem).
+
+| Rows of the word | Parts |
+|---|---|
+| whole word; ending | 2 |
+| only the ending | 2 |
+| whole word; a piece in the middle | 2 |
+| only the piece in the middle | 2 |
+| whole word; a tone mark on one letter | 2 |
+| whole word; two pieces that fill it | 2 |
+| whole word; two endings; the two endings together | 3 |
+| only a row with 97 = 3 | 1 |
+
+It is a least number: a stretch in which more could be found counts as one. The stretches between all borders are not used, because they cut a stem in two around a piece in its middle or a mark on one of its letters.
+
+### C4. Words whose parts are not known
+- 103 = the words with a row of 97 = 4 or 5 (or 0, not said); 104 = the words without any row. No word is in both.
+- 57 and 58 are taken over the other words only; so are 105 (as 55) and 106 (as 89). 45, 55, 56, 88, 89 and 90 stay over all words.
+
+### C5. The indices
+| Field | a over b |
+|---|---|
+| 91, 94 | 55 / 45, 89 / 45, as before |
+| 92 | 57 / (45 − 103 − 104) |
+| 93, 95 | 105 / 57, 106 / 57 |
+
+So both sides of an index are counts over the same words, and each index can be made again from its row.
+**An index is set to 0 (not given) on a row where 103 + 104 is more than a tenth of 45**, all five of them. The words left out are not like the others: they are those with the most in them, or those nobody has reached yet. The counts stay, and 55 and 89 are then the least that is said. **J6**: the tenth is a convention.

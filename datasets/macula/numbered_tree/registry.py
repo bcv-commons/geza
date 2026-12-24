@@ -90,9 +90,9 @@ FIELD = {
     88: ("stem's fields in all", COUNT, "fields carried by the stems alone, summed over the words (field 55 without the parts written into the words)"),
     89: ("marked fields in all", COUNT, "field 55 without the fields that have their plain value (numbers/plain.tsv)"),
     90: ("stem's marked fields in all", COUNT, "field 88 without the fields that have their plain value"),
-    91: ("fields per word", COUNT, "of a thousand: 1000 x field 55 / field 45"), 92: ("parts per word", COUNT, "of a thousand: 1000 x field 57 / field 45"),
-    93: ("fields per part", COUNT, "of a thousand: 1000 x field 55 / field 57"), 94: ("marked fields per word", COUNT, "of a thousand: 1000 x field 89 / field 45"),
-    95: ("marked fields per part", COUNT, "of a thousand: 1000 x field 89 / field 57"),
+    91: ("fields per word", COUNT, "of a thousand: 1000 x field 55 / field 45"), 92: ("parts per word", COUNT, "of a thousand: 1000 x field 57 / field 45 (less fields 103 and 104, where the row has them)"),
+    93: ("fields per part", COUNT, "of a thousand: 1000 x field 55 / field 57 (field 105 for 55, where the row has it)"), 94: ("marked fields per word", COUNT, "of a thousand: 1000 x field 89 / field 45"),
+    95: ("marked fields per part", COUNT, "of a thousand: 1000 x field 89 / field 57 (field 106 for 89, where the row has it)"),
     96: ("text of the class", 33, "the text whose word classes a summary row's classes are: its own text, or the source text that the words of a text without word classes are tied to"),
     # 97 to 101: rows inside a word whose place may not be known (translations), added 2026-12-24 (geza, on lashon's request)
     97: ("where it is", 38, "whether a row inside a word has letters of its own; 0: the table does not say (every part of the Tanakh has its own)"),
@@ -102,6 +102,11 @@ FIELD = {
     101: ("last letter", COUNT, "the last of them, itself counted"),
     # 102: ties between two texts (fields 1, 60, 73, 65, 77, 102, 71), added 2026-12-24 (geza, on lashon's request)
     102: ("link class", 39, "the outside aligner's own class of the link; 0: the tie is not the aligner's as it stood"),
+    # 103 to 106: what the indices of synthesis leave out where a text's rows are not complete (method 2), added 2026-12-24 (geza, on lashon's request)
+    103: ("words with parts not known", COUNT, "of the words of a summary row: those with a row of field 97 = 4 or 5, so that the number of their parts is not known; not in fields 57 and 58"),
+    104: ("words without a row", COUNT, "of the words of a summary row: those of which the table says nothing; not in fields 57 and 58"),
+    105: ("fields where parts are known", COUNT, "field 55 over the words that fields 103 and 104 do not count: what field 93 divides by field 57"),
+    106: ("marked fields where parts are known", COUNT, "field 89 over the same words: what field 95 divides by field 57"),
     73: ("text of leans on", 33, "the source text that the id in field 60 belongs to"), 74: ("text of also leans on", 33, "the source text that the id in field 61 belongs to"),
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3

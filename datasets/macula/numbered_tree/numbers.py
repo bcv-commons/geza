@@ -132,7 +132,8 @@ HEAD_FOUND = {1: ("the source's own head, kept", ""), 2: ("a preposition: on wha
               14: ("outside the source's tree: on the sentence's verb", "")}
 # Where the letters of a row inside a word are (field 97). Added 2026-12-24 (geza, on lashon's request).
 WHERE = {1: ("located: letters or marks of its own", ""), 2: ("fused: the same letters say another row too", ""), 3: ("no letters: said by nothing standing there", ""),
-         4: ("in the word, place not known", "")}
+         4: ("in the word, place not known", ""),
+         5: ("the word stands for a source word that has this value; whether the word itself says it is not known", "")}       # 5: 2026-12-24 (geza)
 PRONOUN_KIND = {1: ("personal", "Prs"), 2: ("demonstrative", "Dem"), 3: ("relative", "Rel"), 4: ("interrogative", "Int"), 5: ("indefinite", "Ind")}      # as the source names them
 
 TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_CLASS, "role": ROLE, "relation": RELATION,
