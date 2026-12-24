@@ -86,7 +86,8 @@ SIDE = {1: ("the word hangs on the other", ""), 2: ("the other hangs on the word
 OWN_KIND = {1: ("between a noun and its owner", ""), 2: ("mark of a noun class or of agreement", ""), 3: ("the next verb has the same subject", ""),
             4: ("the next verb has another subject", ""), 5: ("topic or focus", ""), 6: ("question", ""), 7: ("quote", ""), 8: ("filler of a fixed phrase", ""),
             90: ("other", "")}
-OF_WHOM = {1: ("the one who acts", ""), 2: ("the one acted on", ""), 3: ("the receiver", ""), 4: ("the owner", "")}       # 4 added 2026-12-24 (geza); lashon's 500 until then
+# 1 and 2 go by the verb's form, not by who acts (settled with lashon, 2026-12-25; the names said "the one who acts", "the one acted on" before)
+OF_WHOM = {1: ("the subject, also of a passive verb", ""), 2: ("the object", ""), 3: ("the receiver", ""), 4: ("the owner", "")}       # 4 added 2026-12-24 (geza); lashon's 500 until then
 BASIS = {1: ("an outside aligner", ""), 2: ("the tokenizer", ""), 3: ("a kit", ""), 4: ("a rule of the grammar", ""), 5: ("the source's shape", ""),
          6: ("the source's analysis, made by hand", ""), 7: ("the source's analysis, made by machine", ""),       # 6, 7 added 2026-12-23, the Septuagint (lashon)
          # 8 to 11: a tie that a source gives as a written form, not as a place (MACULA Hebrew's Greek form of a word part), placed in the verse

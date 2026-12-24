@@ -28,7 +28,7 @@ from macula import release_guard  # refuses TBTA and private inputs
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
-VERSION = "v0.2"
+VERSION = "v0.3"
 REPO = "bcv-commons/inclusive-we"
 
 
@@ -199,18 +199,25 @@ is to be measured again with the value from `without`. Indonesian is not among t
 
 ## Check on languages that did not vote
 
-The lashon project (language kits built on these source tables) tried the values on its eleven test languages, none of them used
-as a voter here. In four of them, two Quechuan languages, Natügu and Udmurt, the forms for "we" divide along the values:
+The lashon project (language kits built on these source tables) tried the values on New Testament translations in its eleven test
+languages, none of them a voter here. It took the forms for "we" (pronouns and verb forms) that an aligner ties to a Greek word with
+a value, and asked whether each form keeps to one side, inclusive or exclusive. In four languages the forms divide along the values:
 
-| | share |
-|---|---|
-| forms on one side, inclusive or exclusive, with these values | 91-97% |
-| the same with the values dealt out by lot | 63-69% |
-| learned on the odd chapters, right on the even ones | 91-97% |
+| Language | forms | uses in the text | share on one side | the same, values dealt out by lot | learned on odd chapters, right on even ones |
+|---|---|---|---|---|---|
+| Huallaga Quechua | 24 | 375 | 97% | 69% | 97% |
+| Cusco Quechua | 21 | 248 | 97% | 67% | 96% |
+| Natügu | 11 | 1,102 | 94% | 65% | 96% |
+| Udmurt | 30 | 1,063 | 91% | 63% | 91% |
 
-The ranges run over the four languages. The other seven show no split, in keeping with their grammars. The check was made by
-program, not by a reader, and translations can share a tradition of interpretation: it shows that the values fit these
-translations, not that each verse is right.
+The last column is the plainest test; always choosing the commoner side would give 53 to 58% there. In the other seven (Amele,
+Finnish, Huli, Komi, Lezgian, Turkish, Warlpiri) the forms did not divide clearly enough to be used: 67 to 84% on one side, against
+58 to 67% by lot. Warlpiri does make the distinction, in its object forms, and still fell short.
+
+One fault is known: some Huallaga forms counted here say "I", where the translation has "I" for a Greek exclusive "we".
+
+What this does not show: the check was made by program, not by a reader; it says nothing of the Tanakh's values; and translations can
+share a tradition of interpretation, so it shows that the values fit these four, not that each verse is right.
 
 No value was checked by hand; a human review of samples is planned and will be reported here.
 
