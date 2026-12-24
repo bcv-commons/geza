@@ -19,7 +19,12 @@ TABLE = {1: "language", 2: "word class", 3: "group class", 4: "role", 5: "relati
          21: "part of word", 22: "verb form", 23: "form group", 24: "how carried", 25: "whose", 26: "side",      # 21 to 26 added 2026-12-23 (geza): what a word carries
          27: "own kind", 28: "of whom", 29: "basis", 30: "shape", 31: "next subject",        # 27 to 31 added 2026-12-23 (geza): the trees of translations (lashon)
          32: "pronoun kind",                                                                  # added 2026-12-23 (geza)
-         33: "text", 34: "elsewhere in the tree", 35: "book", 36: "source's tie", 37: "head found"}                                                                          # added 2026-12-23 (geza): the owner's decision, a row says its text
+         33: "text", 34: "elsewhere in the tree", 35: "book", 36: "source's tie", 37: "head found",
+         38: "where it is"}                                                                   # added 2026-12-24 (geza), rows inside a word (lashon)
+# Reserved for what only translations have (the owner through lashon, 2026-12-24): lashon gives the numbers inside these ranges and reports each one with its
+# name before it is published; geza never uses them for anything else. RESERVED_VALUES holds in the tables of RESERVED_IN only.
+RESERVED_FIELDS, RESERVED_TABLES, RESERVED_VALUES = range(500, 600), range(500, 550), range(500, 600)
+RESERVED_IN = (8, 9, 10, 11, 12, 13, 14, 27, 28)                                                                          # added 2026-12-23 (geza): the owner's decision, a row says its text
 ID, COUNT, OTHER, A_FIELD = -1, -2, -3, -4
 KIND = {ID: "the number of a word, a group or a rule", COUNT: "a count or a place", OTHER: "other", A_FIELD: "the number of a field"}      # -4 added 2026-12-23
 
@@ -88,10 +93,18 @@ FIELD = {
     93: ("fields per part", COUNT, "of a thousand: 1000 x field 55 / field 57"), 94: ("marked fields per word", COUNT, "of a thousand: 1000 x field 89 / field 45"),
     95: ("marked fields per part", COUNT, "of a thousand: 1000 x field 89 / field 57"),
     96: ("text of the class", 33, "the text whose word classes a summary row's classes are: its own text, or the source text that the words of a text without word classes are tied to"),
+    # 97 to 101: rows inside a word whose place may not be known (translations), added 2026-12-24 (geza, on lashon's request)
+    97: ("where it is", 38, "whether a row inside a word has letters of its own; 0: the table does not say (every part of the Tanakh has its own)"),
+    98: ("written word", ID, "the written word a row is in; the rows of one word share it"),
+    99: ("place in the word", COUNT, "its place among the pieces of its written word, from 1 in the order of reading; rows fused in the same letters share it; 0: not known, or no letters"),
+    100: ("first letter", COUNT, "the first of its letters in the written word, from 1 (a letter is a base character with its marks); 0: not known, or no letters"),
+    101: ("last letter", COUNT, "the last of them, itself counted"),
     73: ("text of leans on", 33, "the source text that the id in field 60 belongs to"), 74: ("text of also leans on", 33, "the source text that the id in field 61 belongs to"),
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3
 BY_NAME = {name: k for k, (name, _, _) in FIELD.items()}
+assert len(BY_NAME) == len(FIELD) and not set(FIELD) & set(RESERVED_FIELDS) and not set(TABLE) & set(RESERVED_TABLES)
+assert not any(set(numbers.TABLES[TABLE[t]]) & set(RESERVED_VALUES) for t in RESERVED_IN)
 
 
 def names(language: str = "en", file: Path | None = None) -> list:

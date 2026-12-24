@@ -18,10 +18,11 @@ WORD_CLASS = {
     50: ("preposition", "ADP"), 51: ("joining word", "CCONJ SCONJ"), 52: ("particle", "PART"), 53: ("call word", "INTJ"),
     90: ("other", "X"),
     91: ("tied to no word of the source", ""),      # added 2026-12-23 (geza, lashon): in the summary of a text without word classes of its own
+    92: ("piece of a word", ""),                    # added 2026-12-24 (geza, lashon): a row inside a word that is neither a stem nor a pronoun, in the tree of a translation
 }
 
 # A group above words: 100 + the class of its head word; then clause, a run of joined parts, and the sentence.
-GROUP_CLASS = {**{100 + k: (f"{name} group", "") for k, (name, _) in WORD_CLASS.items()},
+GROUP_CLASS = {**{100 + k: (f"{name} group", "") for k, (name, _) in WORD_CLASS.items() if k != 92},     # a piece of a word leads no group
                200: ("clause", ""), 210: ("run of joined parts", ""), 300: ("sentence", ""),     # 300 added 2026-12-18
                220: ("chain of verbs with one last verb", ""), 230: ("fixed phrase for one source word", "")}      # added 2026-12-23, for trees of translations (lashon)
 
@@ -51,7 +52,8 @@ NUMBER = {1: ("singular", "Sing"), 2: ("plural", "Plur"), 3: ("dual", "Dual"), 4
 GENDER = {1: ("masculine", "Masc"), 2: ("feminine", "Fem"), 3: ("neuter", "Neut"), 4: ("common", "")}
 CASE = {1: ("nominative", "Nom"), 2: ("genitive", "Gen"), 3: ("dative", "Dat"), 4: ("accusative", "Acc"), 5: ("vocative", "Voc")}
 TENSE = {1: ("present", "Pres"), 2: ("imperfect", "Imp"), 3: ("future", "Fut"), 4: ("aorist", "Past"), 5: ("perfect", "Perf"),
-         6: ("pluperfect", "Pqp"), 7: ("future perfect", "")}          # 7 added 2026-12-23, the Septuagint
+         6: ("pluperfect", "Pqp"), 7: ("future perfect", ""),          # 7 added 2026-12-23, the Septuagint
+         8: ("past", "Past")}          # 8 added 2026-12-24, for translations: past and no more said (4 is the Greek aorist, a form of that language)
 VOICE = {1: ("active", "Act"), 2: ("middle", "Mid"), 3: ("passive", "Pass"), 4: ("middle or passive", "")}
 MOOD = {1: ("indicative", "Ind"), 2: ("subjunctive", "Sub"), 3: ("optative", "Opt"), 4: ("imperative", "Imp"),
         5: ("infinitive", "Inf"), 6: ("participle", "Part")}
@@ -124,6 +126,9 @@ HEAD_FOUND = {1: ("the source's own head, kept", ""), 2: ("a preposition: on wha
               10: ("a later joined part: on the first", ""), 11: ("a word shared by joined parts: on the first", ""),
               12: ("the predicate or subject of a word the source supplies: in its place", ""), 13: ("beside a word the source supplies: on what took its place", ""),
               14: ("outside the source's tree: on the sentence's verb", "")}
+# Where the letters of a row inside a word are (field 97). Added 2026-12-24 (geza, on lashon's request).
+WHERE = {1: ("located: letters or marks of its own", ""), 2: ("fused: the same letters say another row too", ""), 3: ("no letters: said by nothing standing there", ""),
+         4: ("in the word, place not known", "")}
 PRONOUN_KIND = {1: ("personal", "Prs"), 2: ("demonstrative", "Dem"), 3: ("relative", "Rel"), 4: ("interrogative", "Int"), 5: ("indefinite", "Ind")}      # as the source names them
 
 TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_CLASS, "role": ROLE, "relation": RELATION,
@@ -131,7 +136,7 @@ TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_C
           "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD,
           "count kind": COUNT_KIND, "count basis": COUNT_BASIS, "part of word": PART_OF_WORD, "verb form": VERB_FORM, "form group": FORM_GROUP,
           "how carried": HOW_CARRIED, "whose": WHOSE, "side": SIDE, "own kind": OWN_KIND, "of whom": OF_WHOM, "basis": BASIS, "shape": SHAPE,
-          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE, "book": BOOK, "source's tie": SOURCE_TIE, "head found": HEAD_FOUND}
+          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE, "book": BOOK, "source's tie": SOURCE_TIE, "head found": HEAD_FOUND, "where it is": WHERE}
 
 
 def number(table: dict, name) -> int:
