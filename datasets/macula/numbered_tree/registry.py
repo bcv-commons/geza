@@ -20,7 +20,9 @@ TABLE = {1: "language", 2: "word class", 3: "group class", 4: "role", 5: "relati
          27: "own kind", 28: "of whom", 29: "basis", 30: "shape", 31: "next subject",        # 27 to 31 added 2026-12-23 (geza): the trees of translations (lashon)
          32: "pronoun kind",                                                                  # added 2026-12-23 (geza)
          33: "text", 34: "elsewhere in the tree", 35: "book", 36: "source's tie", 37: "head found",
-         40: "word of its own in the source", 41: "word of its own in the translation", 42: "inclusive we",      # added 2026-12-24 (geza), on lashon's request
+         40: "word of its own in the source", 41: "word of its own in the translation", 42: "inclusive we",
+         43: "meaning role", 44: "frame place", 45: "polarity", 46: "clause force", 47: "clause relation", 48: "clause link", 49: "clause time",
+         50: "clause aspect", 51: "subject form",      # 43 to 51: the values of our layers for a phrase and a clause; added 2026-12-24 (geza), on lashon's request
          39: "link class",                                                                    # added 2026-12-24 (geza), ties between texts
          38: "where it is"}                                                                   # added 2026-12-24 (geza), rows inside a word (lashon)
 # Reserved for what only translations have (the owner through lashon, 2026-12-24): lashon gives the numbers inside these ranges and reports each one with its
@@ -113,6 +115,14 @@ FIELD = {
     108: ("word of its own in the translation", 41, "on a row about a source word (field 60): it has none in the translation, and why; 0 as in field 107"),
     109: ("inclusive we", 42, "of a first person plural, in a source text or a translation"),
     110: ("joined to the word before", COUNT, "1: the text's own writing joins this word to the one before it (a hyphen, the Hebrew maqaf)"),
+    # 111 to 119: what our layers say of a phrase (111, 112) and of a clause (113 to 119), added 2026-12-24 (geza, on lashon's request). On a row of the phrase or
+    # clause itself it is its own value; on a row of a translation's word it is the value of the phrase or clause in field 60 that the word answers to.
+    111: ("meaning role", 43, "the part a phrase has in what happens (argument-roles, role)"), 112: ("frame place", 44, "its place in the verb's frame, as MACULA names it (argument-roles, macrorole)"),
+    113: ("polarity", 45, "of a clause (clause-extras, polarity)"), 114: ("clause force", 46, "of a clause (clause-columns, force); field 21 is the tree's own number for it"),
+    115: ("clause relation", 47, "a clause's relation to the clause it goes with, as the clause layouts name it (clause-connectives, relation)"),
+    116: ("clause link", 48, "the kind of link its opening word makes (clause-connectives, link)"),
+    117: ("clause time", 49, "of a clause: 1 to 3 against the moment of speech or the story, 4 to 6 against the clause it goes with (time-aspect, time)"),
+    118: ("clause aspect", 50, "of a clause (time-aspect, aspect)"), 119: ("subject form", 51, "how a clause's subject is said (clause-columns, subj_form)"),
     73: ("text of leans on", 33, "the source text that the id in field 60 belongs to"), 74: ("text of also leans on", 33, "the source text that the id in field 61 belongs to"),
 }
 # What lashon has numbered inside its block, as reported (2026-12-24). For the record: not in the datasets made here. 501 (table) and 511, 513 (fields) were
@@ -123,9 +133,11 @@ REPORTED = {
               506: "vote of a related language", 507: "vote of the language's own Tanakh books, through the Septuagint's dictionary word", 508: "Delitzsch's vote on a value of the word",
               509: "Salkinson-Ginsburg's vote on a value of the word", 510: "vote of a published word table on a value", 511: "inclusive or exclusive we (table 501); now 109",
               512: "a Hebrew New Testament adds a word of this meaning in this verse: 1 one of the two, 2 both", 513: "joined by a hyphen to the word before; now 110",
-              514: "quote margin, on a word of the translation: 1 it opens quoted speech, 2 it closes quoted speech"},
-    "table": {500: {1: "raised", 2: "lowered"}, 501: {1: "inclusive", 2: "exclusive"}},
-    "value": {12: {500: "non-past"}, 14: {500: "realis", 501: "irrealis"}, 28: {500: "the owner"}},
+              514: "quote margin, on a word of the translation: 1 it opens quoted speech, 2 it closes quoted speech",
+              515: "whose person and number a row gives (table 502); proposed 2026-12-24: field 63 instead"},
+    "table": {500: {1: "raised", 2: "lowered"}, 501: {1: "inclusive", 2: "exclusive"},
+              502: {1: "the subject", 2: "the object", 3: "the possessor", 4: "the one something is given to or done for"}},
+    "value": {12: {500: "non-past"}, 14: {500: "realis", 501: "irrealis"}, 28: {500: "the owner; now 4"}},
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3
 BY_NAME = {name: k for k, (name, _, _) in FIELD.items()}

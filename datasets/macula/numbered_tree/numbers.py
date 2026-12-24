@@ -86,7 +86,7 @@ SIDE = {1: ("the word hangs on the other", ""), 2: ("the other hangs on the word
 OWN_KIND = {1: ("between a noun and its owner", ""), 2: ("mark of a noun class or of agreement", ""), 3: ("the next verb has the same subject", ""),
             4: ("the next verb has another subject", ""), 5: ("topic or focus", ""), 6: ("question", ""), 7: ("quote", ""), 8: ("filler of a fixed phrase", ""),
             90: ("other", "")}
-OF_WHOM = {1: ("the one who acts", ""), 2: ("the one acted on", ""), 3: ("the receiver", "")}
+OF_WHOM = {1: ("the one who acts", ""), 2: ("the one acted on", ""), 3: ("the receiver", ""), 4: ("the owner", "")}       # 4 added 2026-12-24 (geza); lashon's 500 until then
 BASIS = {1: ("an outside aligner", ""), 2: ("the tokenizer", ""), 3: ("a kit", ""), 4: ("a rule of the grammar", ""), 5: ("the source's shape", ""),
          6: ("the source's analysis, made by hand", ""), 7: ("the source's analysis, made by machine", ""),       # 6, 7 added 2026-12-23, the Septuagint (lashon)
          # 8 to 11: a tie that a source gives as a written form, not as a place (MACULA Hebrew's Greek form of a word part), placed in the verse
@@ -102,6 +102,22 @@ LINK_CLASS = {1: ("kept", ""), 2: ("inside", ""), 3: ("part", ""), 4: ("edited",
 ADDED = {1: ("none: it makes explicit what the source leaves unsaid", ""), 2: ("none: the translation's own grammar asks for it", ""), 3: ("none: why is not said", "")}
 NOT_RENDERED = {1: ("none: it is said inside another word or by a form", ""), 2: ("none: it is not said", ""), 3: ("none: which of the two is not known", "")}
 INCLUSIVE = {1: ("inclusive: with the one spoken to", ""), 2: ("exclusive: without the one spoken to", ""), 3: ("the witnesses are divided", "")}
+# Values of our own layers for a phrase and a clause (argument-roles, clause-columns, clause-extras, clause-connectives, time-aspect), in the layers' own words.
+# Added 2026-12-24 (geza, on lashon's request): fields 111 to 119. A clause's mood is table 18, its person, number and gender tables 8 to 10.
+_named = lambda text: {k: (name, "") for k, name in enumerate(text.split(), 1)}  # noqa: E731
+MEANING_ROLE = _named("actor undergoer A2 recipient addressee beneficiary experiencer agent goal source location time accompaniment instrument means manner standard "
+                      "source_event separation content specification state reason reason_participant result purpose opposition circumstance origin partitive path "
+                      "viewpoint distribution guarantor basis responsibility")
+FRAME_PLACE = _named("A0 A1 A2 AA AA2")
+POLARITY = _named("affirmative negative")
+CLAUSE_FORCE = _named("declarative interrogative imperative prohibitive jussive cohortative hortatory")
+CLAUSE_RELATION = _named("continuation asyndetic coordination relative speech complement causal purpose circumstantial embedded temporal conditional parallel vocative "
+                         "consequence subject comparison inquit adversative place concession")
+CLAUSE_LINK = _named("asyndetic sequence coordination relative circumstantial disjunctive content reason development condition other purpose time look result contrast "
+                     "comparison episode and_now")
+CLAUSE_TIME = _named("past present future simultaneous anterior posterior timeless irrealis")
+CLAUSE_ASPECT = _named("perfective imperfective progressive resultative stative")
+SUBJECT_FORM = {1: ("zero: said by the verb alone", ""), 2: ("pronoun", ""), 3: ("noun", ""), 4: ("none: the clause has no subject", "")}
 SHAPE = {1: ("as the source group", ""), 2: ("the same members in another order", ""), 3: ("other members", "")}
 NEXT_SUBJECT = {1: ("the same", ""), 2: ("another", "")}
 # The texts, as bcv-commons/shared-ids numbers them (its texts.tsv); further source texts go on from 6. Values from LOCAL are no text of this table:
@@ -147,7 +163,9 @@ TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_C
           "count kind": COUNT_KIND, "count basis": COUNT_BASIS, "part of word": PART_OF_WORD, "verb form": VERB_FORM, "form group": FORM_GROUP,
           "how carried": HOW_CARRIED, "whose": WHOSE, "side": SIDE, "own kind": OWN_KIND, "of whom": OF_WHOM, "basis": BASIS, "shape": SHAPE,
           "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE, "book": BOOK, "source's tie": SOURCE_TIE, "head found": HEAD_FOUND, "where it is": WHERE, "link class": LINK_CLASS,
-          "word of its own in the source": ADDED, "word of its own in the translation": NOT_RENDERED, "inclusive we": INCLUSIVE}
+          "word of its own in the source": ADDED, "word of its own in the translation": NOT_RENDERED, "inclusive we": INCLUSIVE,
+          "meaning role": MEANING_ROLE, "frame place": FRAME_PLACE, "polarity": POLARITY, "clause force": CLAUSE_FORCE, "clause relation": CLAUSE_RELATION,
+          "clause link": CLAUSE_LINK, "clause time": CLAUSE_TIME, "clause aspect": CLAUSE_ASPECT, "subject form": SUBJECT_FORM}
 
 
 def number(table: dict, name) -> int:

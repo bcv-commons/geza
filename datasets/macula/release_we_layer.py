@@ -197,6 +197,21 @@ by an engine that had not seen it), on the 1,117 verses where the value changed 
 The Tagalog figure was measured with v0.1, where the Tagalog edition's own vote is among the voters; it is not a clean figure and
 is to be measured again with the value from `without`. Indonesian is not among the voters.
 
+## Check on languages that did not vote
+
+The lashon project (language kits built on these source tables) tried the values on its eleven test languages, none of them used
+as a voter here. In four of them, two Quechuan languages, Natügu and Udmurt, the forms for "we" divide along the values:
+
+| | share |
+|---|---|
+| forms on one side, inclusive or exclusive, with these values | 91-97% |
+| the same with the values dealt out by lot | 63-69% |
+| learned on the odd chapters, right on the even ones | 91-97% |
+
+The ranges run over the four languages. The other seven show no split, in keeping with their grammars. The check was made by
+program, not by a reader, and translations can share a tradition of interpretation: it shows that the values fit these
+translations, not that each verse is right.
+
 No value was checked by hand; a human review of samples is planned and will be reported here.
 
 ## Licence
