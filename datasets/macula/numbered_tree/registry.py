@@ -20,6 +20,7 @@ TABLE = {1: "language", 2: "word class", 3: "group class", 4: "role", 5: "relati
          27: "own kind", 28: "of whom", 29: "basis", 30: "shape", 31: "next subject",        # 27 to 31 added 2026-12-23 (geza): the trees of translations (lashon)
          32: "pronoun kind",                                                                  # added 2026-12-23 (geza)
          33: "text", 34: "elsewhere in the tree", 35: "book", 36: "source's tie", 37: "head found",
+         40: "word of its own in the source", 41: "word of its own in the translation", 42: "inclusive we",      # added 2026-12-24 (geza), on lashon's request
          39: "link class",                                                                    # added 2026-12-24 (geza), ties between texts
          38: "where it is"}                                                                   # added 2026-12-24 (geza), rows inside a word (lashon)
 # Reserved for what only translations have (the owner through lashon, 2026-12-24): lashon gives the numbers inside these ranges and reports each one with its
@@ -107,12 +108,30 @@ FIELD = {
     104: ("words without a row", COUNT, "of the words of a summary row: those of which the table says nothing; not in fields 57 and 58"),
     105: ("fields where parts are known", COUNT, "field 55 over the words that fields 103 and 104 do not count: what field 93 divides by field 57"),
     106: ("marked fields where parts are known", COUNT, "field 89 over the same words: what field 95 divides by field 57"),
+    # 107 to 110: added 2026-12-24 (geza, on lashon's request)
+    107: ("word of its own in the source", 40, "on a row of a translation: it has none, and why; a judgement. 0: it has one, or nobody has judged it (having no tie is not enough)"),
+    108: ("word of its own in the translation", 41, "on a row about a source word (field 60): it has none in the translation, and why; 0 as in field 107"),
+    109: ("inclusive we", 42, "of a first person plural, in a source text or a translation"),
+    110: ("joined to the word before", COUNT, "1: the text's own writing joins this word to the one before it (a hyphen, the Hebrew maqaf)"),
     73: ("text of leans on", 33, "the source text that the id in field 60 belongs to"), 74: ("text of also leans on", 33, "the source text that the id in field 61 belongs to"),
+}
+# What lashon has numbered inside its block, as reported (2026-12-24). For the record: not in the datasets made here. 501 (table) and 511, 513 (fields) were
+# taken over into the shared numbers 42, 109 and 110 the same day; no number of the block is ever used again for something else.
+REPORTED = {
+    "field": {500: "the sureness (64) of a row as it first came in", 501: "the row's sureness was changed afterwards (table 500)", 502: "how often such a row is right, of a thousand",
+              503: "vote of Delitzsch's Hebrew New Testament on a tie", 504: "vote of Salkinson-Ginsburg's on a tie", 505: "vote of the spelling of a name",
+              506: "vote of a related language", 507: "vote of the language's own Tanakh books, through the Septuagint's dictionary word", 508: "Delitzsch's vote on a value of the word",
+              509: "Salkinson-Ginsburg's vote on a value of the word", 510: "vote of a published word table on a value", 511: "inclusive or exclusive we (table 501); now 109",
+              512: "a Hebrew New Testament adds a word of this meaning in this verse: 1 one of the two, 2 both", 513: "joined by a hyphen to the word before; now 110",
+              514: "quote margin, on a word of the translation: 1 it opens quoted speech, 2 it closes quoted speech"},
+    "table": {500: {1: "raised", 2: "lowered"}, 501: {1: "inclusive", 2: "exclusive"}},
+    "value": {12: {500: "non-past"}, 14: {500: "realis", 501: "irrealis"}, 28: {500: "the owner"}},
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3
 BY_NAME = {name: k for k, (name, _, _) in FIELD.items()}
 assert len(BY_NAME) == len(FIELD) and not set(FIELD) & set(RESERVED_FIELDS) and not set(TABLE) & set(RESERVED_TABLES)
 assert not any(set(numbers.TABLES[TABLE[t]]) & set(RESERVED_VALUES) for t in RESERVED_IN)
+assert set(REPORTED["field"]) <= set(RESERVED_FIELDS) and set(REPORTED["table"]) <= set(RESERVED_TABLES) and all(set(v) <= set(RESERVED_VALUES) for v in REPORTED["value"].values())
 
 
 def names(language: str = "en", file: Path | None = None) -> list:

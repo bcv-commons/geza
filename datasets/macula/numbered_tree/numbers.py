@@ -97,6 +97,11 @@ BASIS = {1: ("an outside aligner", ""), 2: ("the tokenizer", ""), 3: ("a kit", "
          12: ("an outside aligner, narrowed to a part of the word by a rule", ""), 13: ("an outside aligner, to the whole written word: the row names its stem", "")}
 # The outside aligner's own class of a link (hebrew-nt-bridge, column `link`): `kept` is its safest. Added 2026-12-24 (geza).
 LINK_CLASS = {1: ("kept", ""), 2: ("inside", ""), 3: ("part", ""), 4: ("edited", ""), 5: ("edited-wide", "")}
+# A word or row of a translation with no word of its own in the source (field 107), and a source word with none in the translation (field 108): a judgement
+# somebody made. A word that merely has no tie is 0. INCLUSIVE: field 109. Added 2026-12-24 (geza, on lashon's request).
+ADDED = {1: ("none: it makes explicit what the source leaves unsaid", ""), 2: ("none: the translation's own grammar asks for it", ""), 3: ("none: why is not said", "")}
+NOT_RENDERED = {1: ("none: it is said inside another word or by a form", ""), 2: ("none: it is not said", ""), 3: ("none: which of the two is not known", "")}
+INCLUSIVE = {1: ("inclusive: with the one spoken to", ""), 2: ("exclusive: without the one spoken to", ""), 3: ("the witnesses are divided", "")}
 SHAPE = {1: ("as the source group", ""), 2: ("the same members in another order", ""), 3: ("other members", "")}
 NEXT_SUBJECT = {1: ("the same", ""), 2: ("another", "")}
 # The texts, as bcv-commons/shared-ids numbers them (its texts.tsv); further source texts go on from 6. Values from LOCAL are no text of this table:
@@ -141,7 +146,8 @@ TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_C
           "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD,
           "count kind": COUNT_KIND, "count basis": COUNT_BASIS, "part of word": PART_OF_WORD, "verb form": VERB_FORM, "form group": FORM_GROUP,
           "how carried": HOW_CARRIED, "whose": WHOSE, "side": SIDE, "own kind": OWN_KIND, "of whom": OF_WHOM, "basis": BASIS, "shape": SHAPE,
-          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE, "book": BOOK, "source's tie": SOURCE_TIE, "head found": HEAD_FOUND, "where it is": WHERE, "link class": LINK_CLASS}
+          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE, "book": BOOK, "source's tie": SOURCE_TIE, "head found": HEAD_FOUND, "where it is": WHERE, "link class": LINK_CLASS,
+          "word of its own in the source": ADDED, "word of its own in the translation": NOT_RENDERED, "inclusive we": INCLUSIVE}
 
 
 def number(table: dict, name) -> int:

@@ -106,6 +106,9 @@ In a text with field 98 a row need not be a piece of the word cut off from the o
 - A **written word** is the rows that share field 98. A written word without any row is counted too: it has class 91 and carries no field.
 - Its **stem** (for the key of A4 and A7) is the row over the whole word that names a source word in field 60; of several the one with the greatest sureness (64), then the smaller id in 60. If there is none, the row with 97 = 4 or 5 that names a source word, chosen in the same way. If there is none either, the word has class 91. (This settles J5 for such a text.)
 
+- A word judged to have no word of its own in the source (field 107 not 0) has class 91. It has a row, so it is not in 104.
+- **J7**: where the writing joins words (field 110: a hyphen, the Hebrew maqaf), the record says whether a joined run is counted as one written word or as several. The maqaf joins whole words: several. An edition that writes endings with a hyphen joins the pieces of one word: count the run as one, or its words come out with too few parts and the text with too many words.
+
 ### C2. Which rows carry a field
 A row with field 97 = 1, 2, 3 or 4: a piece of the word says the value (or its absence does), even where the place is not known (4). A row with 97 = 5 does **not** carry: the word stands for a source word that has the value, and nobody has yet seen that the word says it. A value said by two rows of one word is counted for each, as in A3.
 
