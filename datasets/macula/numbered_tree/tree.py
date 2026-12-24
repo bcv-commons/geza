@@ -241,6 +241,8 @@ def build(out: Path, shared: Path, text: str = "greek"):
             cur, g = g, group.get(g["parent"])
         x["hangs on"], x["role where it hangs"], x["relation where it hangs"] = (g["head"], cur["role"], cur["relation"]) if g is not None else (0, 0, 0)
     cols_w = cols_w + ("hangs on", "role where it hangs", "relation where it hangs")
+    if text == "tanakh":
+        cols_w += ("joined to the word before",)            # the maqaf (v0.6)
     cols_w, cols_g = cols_w + ("text",), cols_g + ("text",)             # every row says its text (2026-12-23); the id's first digit says the same
     for r in tree.words + tree.nodes:
         r["text"] = number

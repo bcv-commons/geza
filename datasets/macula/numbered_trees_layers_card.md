@@ -4,7 +4,7 @@ language:
   - hbo
   - arc
   - grc
-pretty_name: Layers on the numbered trees (clause mood, how many a word refers to, roles)
+pretty_name: Layers on the numbered trees (clause mood, how many a word refers to, roles, inclusive we)
 tags:
   - bible
   - hebrew
@@ -28,11 +28,15 @@ configs:
     data_files: greek-nt/roles.parquet
   - config_name: tanakh_roles
     data_files: tanakh/roles.parquet
+  - config_name: greek_nt_inclusive_we
+    data_files: greek-nt/inclusive_we.parquet
+  - config_name: tanakh_inclusive_we
+    data_files: tanakh/inclusive_we.parquet
 ---
 
 # Layers on the numbered trees
 
-What our own layers add to the numbered trees of the Greek New Testament and the Tanakh (bcv-commons/numbered-trees), as rows of numbers on the trees' own ids. It has the mood of a clause (statement, command, question ...), how many a word refers to (one, two, twelve, a few, many), and the role of a clause part where the tree gives none.
+What our own layers add to the numbered trees of the Greek New Testament and the Tanakh (bcv-commons/numbered-trees), as rows of numbers on the trees' own ids. It has the mood of a clause (statement, command, question ...), how many a word refers to (one, two, twelve, a few, many), the role of a clause part where the tree gives none, and whether a "we" includes the one spoken to.
 
 The trees hold only what MACULA gives and are CC BY. These layers come from our share-alike datasets, so they are a dataset of their own. What the tree already says (a part's role, head, preposition, clause) is not repeated here.
 
@@ -52,11 +56,14 @@ Made by rules. No person has checked it.
 | `clause_mood.parquet` | @G_M@ | @T_M@ | clause of the tree with a mood |
 | `counts.parquet` | @G_ROWS@ | @T_ROWS@ | word with a count |
 | `counted_from.parquet` | @G_FROM@ | @T_FROM@ | word a count was followed from |
-| `roles.parquet` | @G_R@ | @T_R@ | word or group of the tree that has no role there but is a clause part of ours (new in v0.2) |
+| `roles.parquet` | @G_R@ | @T_R@ | word or group of the tree that has no role there but is a clause part of ours |
+| `inclusive_we.parquet` | @G_WE@ | @T_WE@ | word that says "we", with a value (new in v0.3) |
 
 `numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees with those added here. English is only in `names.en.tsv`.
 
-All columns are whole numbers; a column's name is its field number; `0` means "none". Field 1 is always an id of the tree: join it to field 1 of the tree's `groups` (clause mood), `words` (counts) or both (roles).
+All columns are whole numbers; a column's name is its field number; `0` means "none". Field 1 is always an id of the tree: join it to field 1 of the tree's `groups` (clause mood), `words` (counts, inclusive we) or both (roles).
+
+**New in v0.3:** `inclusive_we`. The rows of the other files are those of v0.2.
 
 **New in v0.2:** `roles`, and field 71 (text: `2` Greek New Testament, `1` Tanakh) as the last column of every file, so that every row says which text its ids belong to. The rows and the other columns of `clause_mood`, `counts` and `counted_from` are those of v0.1.
 
@@ -108,10 +115,25 @@ Read the tree's own role first; this file only fills where it has none.
 - **Rows:** Greek @G_R@, Tanakh @T_R@. For many of them the tree does say the role, only not on that node: on another group with the same words (Greek @G_R1@, Tanakh @T_R1@) or on the group above (Greek @G_R2@, Tanakh @T_R2@). Field 72 says so, so that a role is not read twice. On neither: Greek @G_R0@, Tanakh @T_R0@.
 - Our clause is not always the tree's: field 31 names ours. A word or group can have a row in two clauses of ours.
 
+## Inclusive we
+
+Hebrew and Greek say "we" without saying whether the one spoken to is meant too. Many languages must choose.
+
+| Field | Name | |
+|---|---|---|
+| 1 | id | the word of the tree: a verb, a pronoun, or in the Tanakh a pronoun written into another word |
+| 109 | inclusive we | table 42: `1` inclusive, with the one spoken to; `2` exclusive, without; `3` the translators differ |
+
+- **Values:** Greek @G_WI@ inclusive, @G_WX@ exclusive, @G_WD@ divided; Tanakh @T_WI@, @T_WX@ and @T_WD@.
+- **Where they come from:** bcv-commons/inclusive-we, which counts how translators into Philippine, Dravidian and Polynesian languages and Vietnamese decided each verse, with two rules from the source text. It has the votes, the reason for each value and the other reading where one is attested: its `key` is field 1 here without the first digit. A language that voted there must not be tested on these values; that dataset says how to leave a vote out.
+- **The value is the verse's.** Several words for "we" in one verse share it.
+- **No row means not known:** @G_WU@ Greek and @T_WU@ Tanakh words that inclusive-we has without a value, and @G_WN@ Greek reflexives ("ourselves") that it does not have.
+- @G_WP@ Greek rows stand on "our" as a describing word, which has no person in the tree.
+
 ## Not in this version
 
 The links from a Tanakh word to the word of the old Greek translation, the two Hebrew New Testaments, clause force, time and aspect, reference status, speech. They are in datasets of their own on other keys.
 
 ## Licence and credit
 
-CC BY-SA 4.0. Built from bcv-commons' referent-counts, clause-extras, tanakh-clause-scheme, greek-nt-clause-layout, argument-roles and clause-columns (see their cards for sources), on MACULA Greek and MACULA Hebrew (Clear Bible, CC BY 4.0).
+CC BY-SA 4.0. Built from bcv-commons' referent-counts, inclusive-we, clause-extras, tanakh-clause-scheme, greek-nt-clause-layout, argument-roles and clause-columns (see their cards for sources), on MACULA Greek and MACULA Hebrew (Clear Bible, CC BY 4.0).

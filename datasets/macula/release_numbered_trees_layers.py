@@ -4,7 +4,7 @@
 
 TREES is a packaged numbered-trees release, IDS a packaged shared-ids release. For the Greek New Testament and the Tanakh: the mood of a clause
 on the tree's clause groups, how many a word refers to on the tree's words, and (from v0.2) the role of a clause part of ours where the tree
-has no role on the same words. Every row's id is an id of the tree and every row says its text (field 71); numbers only. What the tree says
+has no role on the same words, and (from v0.3) whether a "we" includes the one spoken to. Every row's id is an id of the tree and every row says its text (field 71); numbers only. What the tree says
 itself (a part's role, head, preposition, clause) is not repeated here.
 """
 from __future__ import annotations
@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 D = Path(__file__).resolve().parent / "data"
 CARD = Path(__file__).with_name("numbered_trees_layers_card.md")
 COUNTS = ("v0.3", "9b49ab8a", D / "referent-counts-v0.3")
+WE = ("v0.3", "c84f003d", D / "inclusive-we-v0.3")
 USED = ("tanakh-clause-scheme", "clause-extras", "greek-nt-clause-layout", "argument-roles", "clause-columns")
 TEXT = {"greek-nt": 2, "tanakh": 1}                         # field 71 of every row, by folder
 ROLE = {"v": 1, "s": 2, "o": 3, "o2": 4, "io": 5, "p": 6, "adv": 7, "pp": 7}
@@ -41,12 +42,15 @@ CLAUSE = 200                                                # the tree's class o
 PREFIX = (40, 50, 51, 52)                                   # article, preposition, joining word, particle: not what a Hebrew word stands on
 F_MOOD, F_COUNT, F_FROM = ("id", "clause mood", "of clause"), ("id", "role", "how many", "at most", "count kind", "count basis"), ("id", "role", "counted from")
 F_ROLE = ("id", "role", "of clause", "elsewhere in the tree")
+F_WE = ("id", "inclusive we")
+WE_VALUE = {"i": 1, "e": 2, "split": 3}                      # table 42; "unknown" gets no row
 
 
 class Tree:
     """A numbered tree: its words in order, each word's class, and the clause group a word stands in (its nearest one)."""
 
     def __init__(self, folder: Path):
+        self.folder = folder
         w = pq.read_table(folder / "words.parquet", columns=["1", "3", "8", "9"]).to_pydict()
         g = pq.read_table(folder / "groups.parquet", columns=["1", "3", "8", "9"]).to_pydict()
         up, cls = dict(zip(g["1"], g["3"])), dict(zip(g["1"], g["8"]))
@@ -198,6 +202,22 @@ def counts(out: Path, folder: str, tree: Tree, word, key: str) -> dict:
             "counted-from rows": len(set(frm))}
 
 
+def we(out: Path, folder: str, tree: Tree) -> dict:
+    """the first person plurals of inclusive-we on the tree's words: 1 inclusive, 2 exclusive, 3 the translators differ; no row where it does not know"""
+    lang = "grc" if folder == "greek-nt" else "hbo"
+    ours = [r for r in pq.read_table(WE[2] / "data/words.parquet", columns=["key", "lang", "value"]).to_pylist() if r["lang"] == lang]
+    rows = sorted((int(f"{TEXT[folder]}{r['key']}"), WE_VALUE[r["value"]]) for r in ours if r["value"] != "unknown")
+    if len({i for i, _ in rows}) != len(rows) or not all(i in tree.cls and i not in tree.up.values() for i, _ in rows):
+        raise SystemExit(f"{folder}: a first person plural has two rows or is no word of the tree")
+    w = pq.read_table(tree.folder / "words.parquet", columns=["1", "11", "12"]).to_pydict()
+    plural, known = {i for i, p, n in zip(w["1"], w["11"], w["12"]) if (p, n) == (1, 2)}, {int(f"{TEXT[folder]}{r['key']}") for r in ours}
+    write(out / folder / "inclusive_we.parquet", F_WE, rows)
+    by = collections.Counter(v for _, v in rows)
+    return {"rows": len(rows), "inclusive": by[1], "exclusive": by[2], "divided": by[3], "unknown: no row": len(ours) - len(rows),
+            "rows on a word that the tree does not call a first person plural": sum(i not in plural for i, _ in rows),
+            "first person plurals of the tree that inclusive-we does not have": len(plural - known)}
+
+
 def greek(out: Path, tree: Tree, ids: Path) -> dict:
     w = lambda k: int("2" + k)                                                                          # noqa: E731
     line = {r["line"]: int(r["id"]) for r in pq.read_table(ids / "groups/greek_lines.parquet").to_pylist()}
@@ -209,7 +229,7 @@ def greek(out: Path, tree: Tree, ids: Path) -> dict:
     parts = [(line[r["clause_key"]], ROLE[r["relation"]], sorted(w(x) for x in r["words"].split())) for r in g("argument-roles")]
     parts += [(line[r["clause_key"]], 1, [w(r["verb"])]) for r in g("clause-columns") if r.get("verb")]
     return {"mood": moods(out / "greek-nt/clause_mood.parquet", tree, ours), "counts": counts(out, "greek-nt", tree, w, "clause_key"),
-            "roles": roles(out / "greek-nt/roles.parquet", tree, parts)}
+            "roles": roles(out / "greek-nt/roles.parquet", tree, parts), "we": we(out, "greek-nt", tree)}
 
 
 def tanakh(out: Path, tree: Tree, ids: Path) -> dict:
@@ -234,7 +254,7 @@ def tanakh(out: Path, tree: Tree, ids: Path) -> dict:
         i = pid[r["clause"], r["ord"]]                      # the words of a clause part: those of MACULA's node where its id is one, else first to last
         parts.append((cid[r["clause"]], ROLE[r["role"]], tree.between(*span[i]) if i in span else of(r["first"], r["last"])))
     return {"mood": moods(out / "tanakh/clause_mood.parquet", tree, ours), "counts": counts(out, "tanakh", tree, word, "clause"),
-            "roles": roles(out / "tanakh/roles.parquet", tree, parts)}
+            "roles": roles(out / "tanakh/roles.parquet", tree, parts), "we": we(out, "tanakh", tree)}
 
 
 def main() -> None:
@@ -262,7 +282,7 @@ def main() -> None:
     names = (a.out / "numbers/names.en.tsv").read_text()
     (a.out / "numbers/numbers.tsv").write_text("".join("\t".join(l.split("\t")[:3]) + "\n" for l in names.splitlines()))
     (a.out / "numbers/fields.tsv").write_text("field\ttable\n" + "".join(f"{k}\t{kind}\n" for k, (_, kind, _) in sorted(registry.FIELD.items())))
-    pins = {"referent-counts": f"{COUNTS[0]} {COUNTS[1]}", **{k: f"{pack.REL[k][0]} {pack.REL[k][1]}" for k in USED}}
+    pins = {"referent-counts": f"{COUNTS[0]} {COUNTS[1]}", "inclusive-we": f"{WE[0]} {WE[1]}", **{k: f"{pack.REL[k][0]} {pack.REL[k][1]}" for k in USED}}
     build = {"dataset": "bcv-commons/numbered-trees-layers", "version": a.version, "built": datetime.date.today().isoformat(), "code": code,
              "inputs": {"numbered-trees": trees["version"], "shared-ids": shared["version"], **pins}, "figures": fig}
     (a.out / "build.json").write_text(json.dumps(build, indent=1, ensure_ascii=False) + "\n")
@@ -277,6 +297,9 @@ def main() -> None:
                   f"{x}_VO": m["counts"]["verbs with their object's count"], f"{x}_FROM": m["counts"]["counted-from rows"],
                   f"{x}_ONE": m["counts"]["by basis"].get("singular", 0), f"{x}_RANGE": m["counts"]["by kind"].get("a range", 0),
                   f"{x}_MANY": m["counts"]["by kind"].get("many", 0), f"{x}_FEW": m["counts"]["by kind"].get("a few", 0),
+                  f"{x}_WE": m["we"]["rows"], f"{x}_WI": m["we"]["inclusive"], f"{x}_WX": m["we"]["exclusive"], f"{x}_WD": m["we"]["divided"],
+                  f"{x}_WU": m["we"]["unknown: no row"], f"{x}_WN": m["we"]["first person plurals of the tree that inclusive-we does not have"],
+                  f"{x}_WP": m["we"]["rows on a word that the tree does not call a first person plural"],
                   f"{x}_R": m["roles"]["rows"], f"{x}_RP": m["roles"]["clause parts of ours"], f"{x}_RSAME": m["roles"].get("the same role in the tree", 0),
                   f"{x}_ROTHER": m["roles"].get("another role in the tree: the tree's stands", 0),
                   f"{x}_RNONE": m["roles"].get("no word or group of the tree has exactly these words", 0),

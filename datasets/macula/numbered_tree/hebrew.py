@@ -40,6 +40,7 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
     """numbers: {first part of a name of several written words: its dictionary number} (tree.hebrew_numbers); the lowfat files do not say it"""
     t = greek.Tree()
     t.agree, t.hidden, t.starts, t.suffix = collections.Counter(), 0, {}, set()
+    t.maqaf = set()                                        # the word parts after which the source writes a maqaf
     t.greek, t.greek_only = [], 0                          # (word, the old Greek translation's dictionary number, its form), as the source gives them; words with a Greek form and no number
 
     def word(el, parent, sentence, r):
@@ -61,6 +62,8 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
         own["pronoun kind"] = N.number(N.PRONOUN_KIND, {"pronominal": "personal"}.get(el.get("type"), el.get("type"))) if c == 12 else 0      # a suffix is a personal pronoun
         if el.get("pos") == "suffix":
             t.suffix.add(wid)
+        if "\u05be" in (el.get("after") or ""):
+            t.maqaf.add(wid)
         t.greek += [(wid, int(g), el.get("greek") or "") for g in (el.get("greekstrong") or "").split("|") if g.isdigit()]
         t.greek_only += bool(el.get("greek")) and not el.get("greekstrong")
         t.words.append(dict(id=wid, sentence=sentence, parent=parent, position=0, language=LANGUAGE[el.get("lang")], lexeme=int(m[1]) if m else 0,
@@ -170,12 +173,14 @@ def build(folder, files="*-lowfat.xml", numbers=None) -> greek.Tree:
     for n, w in enumerate(sorted(t.words, key=lambda w: w["id"]), 1):          # a part's id is its place in the text
         w["position"] = n
         written[w["id"] // 10].append(w)
-    t.stems = collections.Counter()
+    t.stems, joined = collections.Counter(), False
     for parts in written.values():      # the stem of a written word: its last part that the source does not call a suffix, and that is no article
         own = [i for i, w in enumerate(parts) if w["id"] not in t.suffix]               # (the Aramaic article stands after its noun); the parts before and after it
         stem = next((i for i in reversed(own) if parts[i]["class"] != 40), own[-1] if own else 0)
         for i, w in enumerate(parts):
             w["part of word"] = 1 if i == stem else 2 if i < stem else 3
+            w["joined to the word before"] = int(joined and i == 0)          # on the first part: the place where the maqaf stands
+        joined = parts[-1]["id"] in t.maqaf
         t.stems["written words"] += 1
         t.stems["of suffixes alone" if parts[stem]["id"] in t.suffix else "a suffix before the stem" if any(w["id"] in t.suffix for w in parts[:stem]) else
                 "an article after the stem" if any(w["class"] == 40 for w in parts[stem + 1:]) else "plain"] += 1

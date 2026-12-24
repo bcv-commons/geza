@@ -135,6 +135,8 @@ def main() -> None:
     filled = lambda text, field: sum(1 for v in pq.read_table(a.out / FOLDER[text] / "words.parquet", columns=[str(field)]).column(0).to_pylist() if v)
     (a.out / "build.json").write_text(json.dumps(build, indent=1, ensure_ascii=False) + "\n")
     g, t = fig["greek"], fig["tanakh"]
+    joined = pq.read_table(a.out / "tanakh/words.parquet", columns=["1", "110"]).to_pydict()
+    joined = [i for i, v in zip(joined["1"], joined["110"]) if v]
     og = t["the old Greek translation's dictionary word"]
     pair = lambda x: f"{x[0]:,} of {x[1]:,}"
     lead = lambda m, k: sum(v for name, v in m["who leads a run of joined parts"].items() if name.startswith(k))
@@ -153,7 +155,7 @@ def main() -> None:
                  "T_HEAD_A": t["the source's head mark against ours"]["agree"], "T_HEAD_W": t["the source's head mark against ours"]["our head is a word"],
                  "T_HEAD_O": t["the source's head mark against ours"]["another group"], "T_OTHER": t["report"]["words with class 90 (other)"],
                  "G_PRON": g["pronouns whose person is read from the source's form code"], "T_WRITTEN": t["stems of written words"]["written words"],
-                 "T_ARTAFTER": t["stems of written words"].get("an article after the stem", 0), "T_VFORM": filled("tanakh", 41),
+                 "T_ARTAFTER": t["stems of written words"].get("an article after the stem", 0), "T_VFORM": filled("tanakh", 41), "T_JOINED": len(joined),
                  "G_KIND": filled("greek", 70), "T_KIND": filled("tanakh", 70),
                  "OG_ROWS": og["rows"], "OG_WORDS": og["words with a row"], "OG_SAME": og["the source's number is a word of the Greek tree"],
                  "OG_FORM": og["not a word of the Greek tree: the number of the same form in the Greek New Testament"],

@@ -98,6 +98,7 @@ words.columns = [field[int(c)] for c in words.columns]      # id, sentence, pare
 | 40 | part of word | Tanakh (table 21): `1` the stem of a written word, `2` a part before it, `3` a part after it |
 | 41 | verb form | Tanakh (table 22): qatal, yiqtol, wayyiqtol ... as MACULA names them |
 | 70 | pronoun kind | a pronoun (table 32): personal, demonstrative, relative, interrogative, indefinite, as MACULA names them |
+| 110 | joined to the word before | Tanakh `words` only: `1` where a maqaf joins this written word to the one before it; it stands on the first part of the word |
 | 76 | hangs on | `words` only: the word a word hangs on; `0` at the top of a sentence |
 | 84, 85 | role, relation where it hangs | `words` only: its role and relation toward the word in field 76 (tables 4 and 5) |
 | 71 | text | the text the row belongs to (table 33): `1` Tanakh, `2` Greek New Testament. Every id in a row is an id of that text |
@@ -106,6 +107,13 @@ words.columns = [field[int(c)] for c in words.columns]      # id, sentence, pare
 - Tanakh words have fields @T_WF@; Tanakh groups @T_GF@.
 - Numbers are never changed or used again; new ones are only added.
 - `numbers/` holds the whole registry: also the fields of the layers beside the trees (31 to 39) and of trees of translations (60 to 69), which no file here uses.
+
+**New in v0.6.** Field 110 on the Tanakh's `words`: the maqaf, the stroke by which the Hebrew text joins a word to the next. No row is added and no cell of v0.5 is changed.
+
+- **Where it stands.** MACULA writes the maqaf after the first of the two words; here the mark is on the second, on the first of its parts: @T_JOINED@ places. To take a joined run as one unit, read on as long as the next written word has the mark.
+- **The words stay several.** The profile and the indices count each of the joined words as a written word, as before (`profile-method.md`, J7).
+- **Greek** has no such sign, so no field.
+- `numbers/` has the numbers given since v0.5: fields 97 to 119 and tables 38 to 51. Apart from 110 no file here uses them. `profile-method.md` has a new part C, for texts whose rows can lie inside each other (field 98); these two are not such texts, and parts A and B hold for them as before.
 
 **New in v0.5.** The indices of synthesis as defined, stored figures, and the method written apart from the program (lashon's request of 2026-12-23). No cell of v0.4 is changed; `words`, `groups`, `profile`, `agreement` and `old_greek` are the same files.
 
