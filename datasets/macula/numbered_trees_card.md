@@ -190,6 +190,8 @@ A written word is a stem with the parts before and after it; in the Greek tree e
 
 ## Ids
 
+**What we promise about ids.** An id is never given to another word or group. If a word or group must change its id or goes away in a later version, that version has a table with the old id, the new one (`0`: none) and why. Until now this has not happened: every id of every published version still names the same row.
+
 Every id is a shared id (bcv-commons/shared-ids): a digit for the text (`1` Tanakh, `2` Greek New Testament) and MACULA's own id of the word or tree node.
 
 - **Tanakh:** every one of the @T_MAC@ groups has a node in MACULA's fuller tree, and takes its id.

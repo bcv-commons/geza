@@ -74,6 +74,22 @@ names the quotation around (`ad_around`). Hebrew New Testaments: the speech tabl
 `hna_quote_level`, `hna_quote_around`, `hna_speaker`, `hna_addressee` on the clause), which is the Greek speech carried through the
 word links (`hna_speech_basis` `linked`). A line or a segment names its innermost quotation. The Septuagint has no quotation units.
 
+## Ids of the numbered trees
+
+`nid` is the id of the same word or group in the numbered source trees (bcv-commons/numbered-trees, septuagint-numbered-trees and
+hebrew-nt-numbered-trees-model, at the revisions in the layers table and in `pins.json`; the feature's own metadata names them too).
+What is found here can be looked up there: a word in `words`, any other unit in `groups`, field 1.
+
+- **It is text**, because Context Fabric stores whole numbers in 32 bits and these ids have up to 17 digits. In the trees it is a
+  64-bit whole number. Never read it as a decimal number.
+- **Join on unit type and `nid`.** Inside one type no `nid` stands twice; a `clause` and a `wordgroup` of the same words have the same one.
+- **For the tree use `sentence` and `wordgroup`**: they are the same MACULA trees. `clause` and `phrase` are another cut (our clause
+  and role layers) and have a `nid` only where a group of the tree has exactly the same words.
+- **None** have: a phrase or clause of one word (take the word's), the group MACULA wraps around most Tanakh sentences (the
+  sentence has it), and `token`, `line`, `quotation`, `verse` and all larger or shared units.
+
+@NID@
+
 ## The layers
 
 Each layer is a published bcv-commons dataset at a pinned revision (`pins.json`), fetched from Hugging Face at its tag. A layer's
@@ -259,6 +275,14 @@ The whole is CC BY-SA 4.0. Each feature's metadata names its source and licence,
   (addressees 7,190 of 7,190). The layout's new columns `lay_speaker_number`, `lay_speaker_gender`, `lay_speaker_name_number`,
   `lay_speaker_name_gender`; `voice` on 905 Hebrew lines follows clause-columns v1.7. Quotations 11,329 (11,309), `around`
   edges 2,318 (2,304), `speaker` 9,859 (9,834), `addressee` 4,530 (4,521), persons 536 (535). Every other layer is that of v0.7.
+  The units whose count moved:
+
+| Unit | v0.7 | v0.8 |
+|---|---|---|
+| `quotation` | 11,309 | 11,329 |
+| `person` | 535 | 536 |
+
+- v0.9: the feature `nid`, the id of a unit in the numbered source trees (see *Ids of the numbered trees*). Every layer of v0.8 is unchanged.
   The units whose count moved:
 
 @MOVED@

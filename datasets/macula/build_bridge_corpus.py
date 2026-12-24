@@ -109,6 +109,8 @@ QUERIES = (                                              # fixed queries with th
     ("semantic-domain facts tied to their quotation", "a:fact pf_kind=domain\nb:fact pf_kind=quote\na -pf_of> b\n", 6860),   # 6,815 to v0.5; 6862 until hebrew-greek-cf v0.6
     ("Hebrew words joined by maqaf to the next", "word lang=hbo trailer=־\n", 42027),
     ("Greek NT prepositional groups inside a clause group that is the object", "c:wordgroup tr_cls=cl tr_role=o\n  wordgroup tr_cls=pp\n", 4342),
+    ("the Tanakh's first word by its id in the numbered trees", "word nid=1010010010011\n", 1),
+    ("the group of the tree that has this id, and the clause of the same words", "g:wordgroup nid=10100100100110110\n", 1),
     ("Hebrew head groups that are noun phrases, under a prepositional phrase", "p:wordgroup tr_cls=pp\nn:wordgroup tr_cls=np tr_head=1\nn -tr_parent> p\n", 33094),
     ("Greek NT quotations with a quotation inside them (v0.4)", "text name=greek_nt\n  a:quotation\n    b:quotation\nb -around> a\n", 349),   # 342 to v0.5
     ("Tanakh quotations of the third level inside one of the second inside one of the first", "text name=tanakh\n  a:quotation lay_quote_level=1\n  b:quotation lay_quote_level=2\n  c:quotation lay_quote_level=3\nc -around> b\nb -around> a\n", 171),
@@ -690,6 +692,9 @@ def save(c: Corpus, out: Path, release: str | None = None) -> dict:
     source["tier-glaux"] = {"source": "geza resources/lxx_bridge_tiers/glaux.tsv (verse co-occurrence with GLAUx's Septuagint)", "licence": "cc-by-sa-4.0", "model_made": "no"}
     for name, pin in p.get("stores", {}).items():
         source[name] = {"source": f"{pin['origin']}; {pin['source']} {pin['tag']}", "licence": pin["licence"], "model_made": "no"}
+    trees = [f"bcv-commons/{x}@{p['layers'][x]['tag']} ({p['layers'][x]['revision']})" for x in ("numbered-trees", "septuagint-numbered-trees", "hebrew-nt-numbered-trees-model")]
+    source["numbered-ids"] = {"source": "ids of " + ", ".join(trees), "licence": "cc-by-sa-4.0", "model_made": "no",
+                              "note": "text, not a whole number: Context Fabric stores whole numbers in 32 bits; join on unit type and nid"}
     source["layout"] = {"source": "the two clause layouts (see lay_ features)", "licence": "cc-by-sa-4.0", "model_made": "no"}
     source["nesting"] = {"source": "the layers' own quotation data, the spans and own_lines counted by the build: greek-nt-clause-layout (quotation_level, quotation_parent), "
                          "hebrew-clause-layout (quote_level) with addressees (around), hebrew-nt-analysis (speech: quote_level, quote_around)",
@@ -747,10 +752,12 @@ def build(out: Path, db: Path, release: str | None = None) -> dict:
     add_hebrew_nt(c)
     from macula import bridge_corpus_lxx
     bridge_corpus_lxx.add_septuagint(c, stores)
-    from macula import bridge_corpus_more, bridge_corpus_trees, bridge_corpus_units
+    from macula import bridge_corpus_ids, bridge_corpus_more, bridge_corpus_trees, bridge_corpus_units
     bridge_corpus_trees.add_trees(c, stores["trees"])
     bridge_corpus_more.add_more(c)
     bridge_corpus_units.add_units(c)
+    bridge_corpus_ids.add_ids(c, {x: folder(x, p["layers"][x]) for x in ("numbered-trees", "septuagint-numbered-trees", "hebrew-nt-numbered-trees-model")},
+                              folder("hebrew-nt-analysis", p["layers"]["hebrew-nt-analysis"]))
     rep = save(c, out, release)
     (out / "report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return rep

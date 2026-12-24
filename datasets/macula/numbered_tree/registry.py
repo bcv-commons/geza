@@ -20,6 +20,7 @@ TABLE = {1: "language", 2: "word class", 3: "group class", 4: "role", 5: "relati
          27: "own kind", 28: "of whom", 29: "basis", 30: "shape", 31: "next subject",        # 27 to 31 added 2026-12-23 (geza): the trees of translations (lashon)
          32: "pronoun kind",                                                                  # added 2026-12-23 (geza)
          33: "text", 34: "elsewhere in the tree", 35: "book", 36: "source's tie", 37: "head found",
+         39: "link class",                                                                    # added 2026-12-24 (geza), ties between texts
          38: "where it is"}                                                                   # added 2026-12-24 (geza), rows inside a word (lashon)
 # Reserved for what only translations have (the owner through lashon, 2026-12-24): lashon gives the numbers inside these ranges and reports each one with its
 # name before it is published; geza never uses them for anything else. RESERVED_VALUES holds in the tables of RESERVED_IN only.
@@ -74,7 +75,7 @@ FIELD = {
     # 75: the old Greek translation's dictionary word beside the Tanakh tree (lashon, 2026-12-23): field 6 is in the Greek tree's numbering
     75: ("source's number", OTHER, "the number the source itself gives, where field 6 is not that number; 0: field 6 is the source's"),
     # 76, 77: a text whose analysis gives each word part its head and no groups (the two Hebrew New Testaments), added 2026-12-23 (geza)
-    76: ("hangs on", ID, "the word a word hangs on; fields 9 and 10 name the tie"), 77: ("sure of a thousand", COUNT, "how sure a model is of what a row hangs on (field 76 of a word, field 3 of a group), 0 to 1000; where a rule gave the head (fields 76, 86): the share of same heads in the row's kind of case on the text the rule was measured on"),
+    76: ("hangs on", ID, "the word a word hangs on; fields 9 and 10 name the tie"), 77: ("sure of a thousand", COUNT, "how sure a model is of what a row hangs on (field 76 of a word, field 3 of a group), 0 to 1000; where a rule gave the head (fields 76, 86): the share of same heads in the row's kind of case on the text the rule was measured on; in a table of ties between texts: of the tie to the word in field 60, the share found right in a judged sample of its kind, 0 where there is no figure"),
     # 78 to 83: a text whose ids do not say a word's place, and whose source draws its tree in its own way (the Septuagint, GLAUx), added 2026-12-23 (geza)
     78: ("book", 35, "the book a row stands in"), 79: ("chapter", COUNT, "in the text's own numbering"), 80: ("verse", COUNT, "in the text's own numbering"),
     81: ("place in verse", COUNT, "its place among the words of its verse, from 1"),
@@ -99,6 +100,8 @@ FIELD = {
     99: ("place in the word", COUNT, "its place among the pieces of its written word, from 1 in the order of reading; rows fused in the same letters share it; 0: not known, or no letters"),
     100: ("first letter", COUNT, "the first of its letters in the written word, from 1 (a letter is a base character with its marks); 0: not known, or no letters"),
     101: ("last letter", COUNT, "the last of them, itself counted"),
+    # 102: ties between two texts (fields 1, 60, 73, 65, 77, 102, 71), added 2026-12-24 (geza, on lashon's request)
+    102: ("link class", 39, "the outside aligner's own class of the link; 0: the tie is not the aligner's as it stood"),
     73: ("text of leans on", 33, "the source text that the id in field 60 belongs to"), 74: ("text of also leans on", 33, "the source text that the id in field 61 belongs to"),
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3

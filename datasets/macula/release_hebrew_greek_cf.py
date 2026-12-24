@@ -43,12 +43,13 @@ LAYER_PREFIX = {"hebrew-clause-layout": "lay", "greek-nt-clause-layout": "lay", 
                 "clause-extras": "cx", "time-aspect": "ta", "argument-roles": "ar", "reference-status": "rs", "noun-relations": "nr",
                 "word-senses": "ws", "inclusive-we": "we", "addressees": "ad", "hebrew-word-concepts-model": "m",
                 "hebrew-nt-analysis": "hna (number, gender, state, stem plain)",
-                "hebrew-nt-bridge": "heb_scg, heb_mod, quotes, hnb", "word-parts": "wp", "hebrew-phrase-types-model": "m_pt", "passage-facts": "pf"}
+                "hebrew-nt-bridge": "heb_scg, heb_mod, quotes, hnb", "word-parts": "wp", "hebrew-phrase-types-model": "m_pt", "passage-facts": "pf",
+                "numbered-trees": "nid", "septuagint-numbered-trees": "nid", "hebrew-nt-numbered-trees-model": "nid"}
 
 
-BEFORE = ("v0.7",   # the release before: its layers' tags (its pins.json) and its units (its build.json)
-          {"hebrew-clause-layout": "v0.37.2", "greek-nt-clause-layout": "v0.12", "clause-columns": "v1.7", "clause-connectives": "v0.4", "clause-extras": "v0.3", "time-aspect": "v0.5", "argument-roles": "v0.6", "reference-status": "v0.5", "noun-relations": "v0.2", "word-senses": "v0.1", "inclusive-we": "v0.2", "addressees": "v0.10", "hebrew-word-concepts-model": "v0.6", "hebrew-nt-analysis": "v0.22", "hebrew-nt-bridge": "v0.4", "word-parts": "v1.1", "hebrew-phrase-types-model": "v0.1", "passage-facts": "v0.3.9"},
-          {"word": 1450177, "token": 530420, "phrase": 203501, "line": 200136, "clause": 187510, "quotation": 11309, "verse": 70364, "chapter": 2652, "book": 160, "text": 5, "lexeme": 23321, "concept": 8331, "person": 535, "fact": 71313, "sentence": 31224, "wordgroup": 442131})
+BEFORE = ("v0.8",   # the release before: its layers' tags (its pins.json) and its units (its build.json)
+          {"hebrew-clause-layout": "v0.38", "greek-nt-clause-layout": "v0.12", "clause-columns": "v1.7", "clause-connectives": "v0.4", "clause-extras": "v0.3", "time-aspect": "v0.5", "argument-roles": "v0.6", "reference-status": "v0.5", "noun-relations": "v0.2", "word-senses": "v0.1", "inclusive-we": "v0.2", "addressees": "v0.10", "hebrew-word-concepts-model": "v0.6", "hebrew-nt-analysis": "v0.22", "hebrew-nt-bridge": "v0.4", "word-parts": "v1.1", "hebrew-phrase-types-model": "v0.1", "passage-facts": "v0.3.9"},
+          {"text": 5, "book": 160, "person": 536, "chapter": 2652, "lexeme": 23321, "quotation": 11329, "fact": 71313, "verse": 70364, "sentence": 31224, "concept": 8331, "wordgroup": 442131, "clause": 187510, "line": 200136, "phrase": 203501, "token": 530420, "word": 1450177})
 
 
 def quotations(api) -> list[list]:
@@ -64,6 +65,17 @@ def quotations(api) -> list[list]:
         r[3] = max(r[3], F.lay_quote_level.v(q) or F.hna_quote_level.v(q) or 0)
         r[4] += F.own_lines.v(q) == 0
     return [[TEXTS[t][0], f"{r[0]:,}", f"{r[1]:,}", f"{r[2]:,}", r[3], r[4]] for t, r in rows.items()]
+
+
+def nid_table(st: dict) -> str:
+    """units with and without a nid, per unit type and text, from the build's counts"""
+    rows = []
+    for typ in ("word", "sentence", "wordgroup", "phrase", "clause"):
+        for t, (shown, _) in TEXTS.items():
+            n = [st.get(f"{typ}, {t}{x}", 0) for x in ("", ": one word", ": no group on these words", ": the wrapper of its sentence")]
+            if any(n):
+                rows.append([f"`{typ}`", shown, *(f"{x:,}" if x else "" for x in n)])
+    return table(["Unit", "Text", "With a `nid`", "One word", "No group on these words", "The group around a sentence"], rows)
 
 
 def sha256(path: Path) -> str:
@@ -166,6 +178,7 @@ def main() -> int:
         "@LAYERS@": table(["Layer", "Tag", "Revision", f"In {BEFORE[0]}", "Prefix", "Licence", "Model-made"], layers),
         "@MOVED@": table(["Unit", BEFORE[0], a.version], moved) if (moved := [[f"`{t}`", f"{BEFORE[2][t]:,}", f"{nodes[t]:,}"] for t in ("word", *B.TYPES) if nodes[t] != BEFORE[2][t]])
                    else f"  none: every unit's count is that of {BEFORE[0]}.",
+        "@NID@": nid_table(rep["layers"]["numbered ids"]),
         "@NOAROUND@": str(rep["layers"]["quotations"].get("above the first level and the one around not known", 0)),
         "@AROUND@": f"{pairs.get('around', 0):,}",
         "@QUOTATIONS@": table(["Text", "Quotations", "Inside another", "With one inside", "Deepest level", "No line of their own"], quotations(api)),

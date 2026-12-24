@@ -91,6 +91,10 @@ All columns are whole numbers; a column's name is its field number; `0` means "n
 - **Filled:** person @S_PERSON@ and @D_PERSON@ parts, number @S_NUMBER@ and @D_NUMBER@, gender @S_GENDER@ and @D_GENDER@, state @S_STATE@ and @D_STATE@, stem @S_STEM@ and @D_STEM@, verb form @S_VERBFORM@ and @D_VERBFORM@, role @S_ROLE@ and @D_ROLE@, relation @S_RELATION@ and @D_RELATION@.
 - A written word is the parts that share all but the last digit of their id: @S_WW@ and @D_WW@ written words.
 
+## Ids
+
+**What we promise about ids.** An id is never given to another word or group. If a word or group must change its id or goes away in a later version, that version has a table with the old id, the new one (`0`: none) and why. Until now this has not happened: every id of every published version still names the same row.
+
 ## Licence and credit
 
 CC BY-SA 4.0. Built from bcv-commons/hebrew-nt-source and bcv-commons/hebrew-nt-analysis (see their cards for sources; the heads and ties are share-alike there). The model was trained on MACULA Hebrew (Clear Bible, CC BY 4.0). The two translations are in the public domain.

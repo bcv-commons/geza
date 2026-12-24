@@ -92,7 +92,11 @@ BASIS = {1: ("an outside aligner", ""), 2: ("the tokenizer", ""), 3: ("a kit", "
          # 8 to 11: a tie that a source gives as a written form, not as a place (MACULA Hebrew's Greek form of a word part), placed in the verse
          8: ("the form the source gives stands once in the verse", ""), 9: ("the form stands several times and as many claim it: in order", ""),
          10: ("the form stands several times: the one nearest to where the neighbouring ties point", ""),
-         11: ("the form is not in the verse, a word with the same dictionary number is: the nearest", "")}
+         11: ("the form is not in the verse, a word with the same dictionary number is: the nearest", ""),
+         # 12, 13 added 2026-12-24: the ties of the Hebrew New Testaments to the Greek (hebrew-nt-bridge)
+         12: ("an outside aligner, narrowed to a part of the word by a rule", ""), 13: ("an outside aligner, to the whole written word: the row names its stem", "")}
+# The outside aligner's own class of a link (hebrew-nt-bridge, column `link`): `kept` is its safest. Added 2026-12-24 (geza).
+LINK_CLASS = {1: ("kept", ""), 2: ("inside", ""), 3: ("part", ""), 4: ("edited", ""), 5: ("edited-wide", "")}
 SHAPE = {1: ("as the source group", ""), 2: ("the same members in another order", ""), 3: ("other members", "")}
 NEXT_SUBJECT = {1: ("the same", ""), 2: ("another", "")}
 # The texts, as bcv-commons/shared-ids numbers them (its texts.tsv); further source texts go on from 6. Values from LOCAL are no text of this table:
@@ -136,7 +140,7 @@ TABLES = {"language": LANGUAGE, "word class": WORD_CLASS, "group class": GROUP_C
           "voice": VOICE, "mood": MOOD, "degree": DEGREE, "state": STATE, "stem": STEM, "clause mood": CLAUSE_MOOD,
           "count kind": COUNT_KIND, "count basis": COUNT_BASIS, "part of word": PART_OF_WORD, "verb form": VERB_FORM, "form group": FORM_GROUP,
           "how carried": HOW_CARRIED, "whose": WHOSE, "side": SIDE, "own kind": OWN_KIND, "of whom": OF_WHOM, "basis": BASIS, "shape": SHAPE,
-          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE, "book": BOOK, "source's tie": SOURCE_TIE, "head found": HEAD_FOUND, "where it is": WHERE}
+          "next subject": NEXT_SUBJECT, "pronoun kind": PRONOUN_KIND, "text": TEXT, "elsewhere in the tree": ELSEWHERE, "book": BOOK, "source's tie": SOURCE_TIE, "head found": HEAD_FOUND, "where it is": WHERE, "link class": LINK_CLASS}
 
 
 def number(table: dict, name) -> int:

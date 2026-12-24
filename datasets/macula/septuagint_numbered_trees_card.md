@@ -144,6 +144,10 @@ The kinds of case with 5,000 words or more here:
 - **Books and numbering.** All books GLAUx has, each once. Ezra and Nehemiah are one book, as in the Septuagint: Esdras II (`ESB`, book 86, 23 chapters; Nehemiah is its chapters 11 to 23), so books 15 and 16 have no rows here. Daniel is there twice: `DAN` is the Old Greek (@W_DAN@ words), `DNT` Theodotion's (@W_DNT@). Where GLAUx has two versions of Tobit, Susanna or Bel, one is here. Chapters and verses are the Septuagint's own and differ from the Hebrew in known places; nothing is renumbered to fit.
 - **What of GLAUx is not here.** Its second versions of Tobit (7,239 words), Susanna (1,136) and Bel (890), and 140 words that stand under no verse in its files (headings of the Odes and of the Psalms of Solomon, and two single words).
 
+## Ids
+
+**What we promise about ids.** An id is never given to another word or group. If a word or group must change its id or goes away in a later version, that version has a table with the old id, the new one (`0`: none) and why. Until now this has not happened: every id of every published version still names the same row.
+
 ## Licence and credit
 
 CC BY-SA 4.0. Built from GLAUx: Keersmaekers, A., GLAUx corpus (KU Leuven), with Pedalion Trees; text from el.wikisource (CC BY-SA 3.0). Dictionary numbers from unfoldingWord's Greek New Testament (CC BY-SA 4.0) and MACULA Greek (Clear Bible, CC BY 4.0).
