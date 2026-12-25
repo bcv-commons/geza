@@ -137,7 +137,8 @@ REPORTED = {
               515: "whose person and number a row gives (table 502); withdrawn 2026-12-25 before any use: field 63 says it"},
     "table": {500: {1: "raised", 2: "lowered"}, 501: {1: "inclusive", 2: "exclusive"},
               502: {1: "the subject", 2: "the object", 3: "the possessor", 4: "the one something is given to or done for"}},
-    "value": {12: {500: "non-past"}, 14: {500: "realis", 501: "irrealis"}, 28: {500: "the owner; now 4"}},
+    "value": {11: {500: "allative: to, towards", 501: "elative: from, out of", 502: "ergative: the marked subject of a verb with an object"},
+              12: {500: "non-past"}, 14: {500: "realis", 501: "irrealis"}, 28: {500: "the owner; now 4"}},
 }
 GROUP_FIELDS = {8: 3}           # in a file of groups, field 8 takes its values from table 3
 BY_NAME = {name: k for k, (name, _, _) in FIELD.items()}
