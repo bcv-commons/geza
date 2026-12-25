@@ -1,11 +1,14 @@
 """Package bcv-commons/numbered-trees-layers: our share-alike layers as numbers on the ids of the numbered trees. Nothing is uploaded.
 
-    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_numbered_trees_layers --version v0.2 --out DIR --trees TREES --shared-ids IDS [--allow-dirty]
+    cd datasets && ../shoresh/.venv/bin/python3 -m macula.release_numbered_trees_layers --version v0.2 --out DIR --trees TREES --shared-ids IDS --ids-before DIR [--allow-dirty]
 
 TREES is a packaged numbered-trees release, IDS a packaged shared-ids release. For the Greek New Testament and the Tanakh: the mood of a clause
 on the tree's clause groups, how many a word refers to on the tree's words, and (from v0.2) the role of a clause part of ours where the tree
 has no role on the same words, and (from v0.3) whether a "we" includes the one spoken to. Every row's id is an id of the tree and every row says its text (field 71); numbers only. What the tree says
 itself (a part's role, head, preposition, clause) is not repeated here.
+
+From v0.4 the two share-alike tables of shared-ids v0.4 are here too, in shared-ids/ (shared_ids_companions.py). DIR holds them as published
+last: shared-ids-v0.4/groups for v0.4, after that the last release's own shared-ids folder.
 """
 from __future__ import annotations
 
@@ -21,7 +24,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from macula import release_guard
+from macula import release_guard, shared_ids_companions
 from macula import source_feature_pack as pack
 from macula.build_shared_ids import bb_book
 from macula.numbered_tree import numbers as N
@@ -263,6 +266,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--trees", type=Path, required=True, help="a packaged numbered-trees release")
     ap.add_argument("--shared-ids", type=Path, required=True, help="a packaged shared-ids release (the ids of our own clauses)")
+    ap.add_argument("--ids-before", type=Path, required=True, help="the folder with greek_constituents and tanakh_added as published last")
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
     release_guard.check(a)
@@ -277,6 +281,7 @@ def main() -> None:
         raise SystemExit("--trees must be a numbered-trees release and --shared-ids a shared-ids release")
     a.out.mkdir(parents=True)
     fig = {"greek": greek(a.out, Tree(a.trees / "greek-nt"), a.shared_ids), "tanakh": tanakh(a.out, Tree(a.trees / "tanakh"), a.shared_ids)}
+    fig["shared ids"] = shared_ids_companions.build(a.out / "shared-ids", a.ids_before, a.shared_ids)
     (a.out / "numbers").mkdir()
     registry.write_names(a.out / "numbers/names.en.tsv")
     names = (a.out / "numbers/names.en.tsv").read_text()
@@ -289,6 +294,8 @@ def main() -> None:
     card = CARD.read_text()
     marks = {"VERSION": a.version, "DATE": build["built"], "CODE": code, "TREES": trees["version"], "SHARED": shared["version"],
              "PINS": ", ".join(f"{k} {v}" for k, v in pins.items())}
+    gc, ta = fig["shared ids"]["greek_constituents"], fig["shared ids"]["tanakh_added"]
+    marks |= {"G_CO_M": gc["macula"], "G_CO_O": gc["own"], "T_AD": ta["id"], "T_AD_NO": ta["no role"]}
     for x, m in (("G", fig["greek"]), ("T", fig["tanakh"])):
         marks |= {f"{x}_CL": m["mood"]["clauses of the tree"], f"{x}_M": m["mood"].get("clauses of the tree with a mood", 0), f"{x}_DIR": m["mood"]["by mood"].get(2, 0),
                   f"{x}_M2": m["mood"].get("clauses of the tree on which our clauses have two moods: left out", 0),

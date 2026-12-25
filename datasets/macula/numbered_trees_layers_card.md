@@ -32,6 +32,10 @@ configs:
     data_files: greek-nt/inclusive_we.parquet
   - config_name: tanakh_inclusive_we
     data_files: tanakh/inclusive_we.parquet
+  - config_name: greek_constituents
+    data_files: shared-ids/greek_constituents.parquet
+  - config_name: tanakh_added
+    data_files: shared-ids/tanakh_added.parquet
 ---
 
 # Layers on the numbered trees
@@ -61,7 +65,9 @@ Made by rules. No person has checked it.
 
 `numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees with those added here. English is only in `names.en.tsv`.
 
-All columns are whole numbers; a column's name is its field number; `0` means "none". Field 1 is always an id of the tree: join it to field 1 of the tree's `groups` (clause mood), `words` (counts, inclusive we) or both (roles).
+All columns of these files are whole numbers; a column's name is its field number; `0` means "none". Field 1 is always an id of the tree: join it to field 1 of the tree's `groups` (clause mood), `words` (counts, inclusive we) or both (roles).
+
+**New in v0.4:** the folder `shared-ids/`, two tables that were in bcv-commons/shared-ids up to its v0.4 (below). Every other file is that of v0.3.
 
 **New in v0.3:** `inclusive_we`. The rows of the other files are those of v0.2.
 
@@ -129,6 +135,17 @@ Hebrew and Greek say "we" without saying whether the one spoken to is meant too.
 - **The value is the verse's.** Several words for "we" in one verse share it.
 - **No row means not known:** @G_WU@ Greek and @T_WU@ Tanakh words that inclusive-we has without a value, and @G_WN@ Greek reflexives ("ourselves") that it does not have.
 - @G_WP@ Greek rows stand on "our" as a describing word, which has no person in the tree.
+
+## `shared-ids/`: ids of clause parts (new in v0.4)
+
+Two tables that give an id, by the rule of bcv-commons/shared-ids, to parts of our share-alike layers. They were in shared-ids itself up to v0.4; they moved here so that shared-ids can be CC BY 4.0. Rows, ids and column names are unchanged (the columns have names, not field numbers).
+
+| Table | One row per | Columns |
+|---|---|---|
+| `greek_constituents` | clause part of referent-counts v0.3 (its `clause_key` + `ord`) | `line`, `ord`, `id`, `id_basis`: `macula` (a node of MACULA's tree, @G_CO_M@) or `own` (@G_CO_O@) |
+| `tanakh_added` | subject or object inside the verb, of tanakh-clause-scheme v0.5 `added` | `clause`, `verb`, `role`, `id`, `no_id`: @T_AD@ have an id; @T_AD_NO@ whose role is not known have none |
+
+No id of our own here is given to anything else in shared-ids @SHARED@; the build stops if one is.
 
 ## Not in this version
 

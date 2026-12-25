@@ -26,7 +26,7 @@ configs:
 
 # The Septuagint as numbered words
 
-Every word of the Septuagint as a row of numbers, in the style of bcv-commons/numbered-trees: its place, its dictionary word, its class and grammar, and the word its source hangs it on. This is the first step of a numbered tree of the Septuagint (text 3 of bcv-commons/shared-ids). No Greek word is written here.
+Every word of the Septuagint as a row of numbers, in the style of bcv-commons/numbered-trees: its place, its dictionary word, its class and grammar, and the word its source hangs it on. This is the first step of a numbered tree of the Septuagint (text 3 of bcv-commons/shared-ids). No word of the text is written here; the only Greek is the list of dictionary words in `numbers/dictionary_words.tsv`.
 
 | | |
 |---|---|
@@ -46,6 +46,8 @@ Every word of the Septuagint as a row of numbers, in the style of bcv-commons/nu
 | `numbers/plain.tsv` | | the plain value of a field (field, value): carried, but not marked |
 | `numbers/names.ud.tsv`, `numbers/names.unimorph.tsv` | | the tag Universal Dependencies and UniMorph use for a number, where they have one (`fit` 1 the same, 2 near) |
 
+**New in v0.4:** `numbers/dictionary_words.tsv`, the dictionary words the New Testament does not have, with their numbers. It was part of bcv-commons/shared-ids up to that dataset's v0.4; it rests on GLAUx, which is share-alike, so it is published here and shared-ids can be CC BY 4.0. No number is changed, and no cell of `words`, `groups` or `ties`. The other files of `numbers/` and `profile-method.md` are now those of numbered-trees v0.6: numbers are added, none is changed, two names in `names.en.tsv` are worded more exactly, and `names.ud.tsv` and `names.unimorph.tsv` are here for the first time.
+
 `numbers/numbers.tsv`, `numbers/fields.tsv` and `numbers/names.en.tsv` are the number tables of numbered-trees. English is only in `names.en.tsv`; a book's name there is its usual three-letter code.
 
 All columns are whole numbers; a column's name is its field number; `0` means "none" or "not known". Fields of `words`: @FIELDS@. Of `groups`: @GFIELDS@. Of `ties`: @TFIELDS@.
@@ -61,7 +63,7 @@ All columns are whole numbers; a column's name is its field number; `0` means "n
 | 79, 80 | chapter, verse | in the Septuagint's own numbering, as GLAUx has it |
 | 81 | place in verse | from 1 |
 | 5 | language | always `3`, Greek |
-| 6, 7 | lexeme, sub | the dictionary word: its number in the Greek tree of numbered-trees, or from `950001` a number of bcv-commons/shared-ids for a word the New Testament does not have; `0`: no number (see below) |
+| 6, 7 | lexeme, sub | the dictionary word: its number in the Greek tree of numbered-trees, or from `950001` a number of our own for a word the New Testament does not have (`numbers/dictionary_words.tsv`); `0`: no number (see below) |
 | 75 | source's number | the New Testament number our word store gives, where field 6 is not that number; `0`: field 6 is the store's |
 | 8 | class | word class (table 2); a noun whose dictionary word GLAUx writes with a capital is `11`, a name |
 | 11 to 18 | person, number, gender, case, tense, voice, mood, degree | GLAUx's |
@@ -140,11 +142,20 @@ The kinds of case with 5,000 words or more here:
 - **Most of the analysis is a machine's.** GLAUx marks each sentence: @S_HAND@ of @S@ sentences were analysed by hand (@W_HAND@ words), the others by a parser (@W_AUTO@ words). Field 65 says which on every row. Nothing is checked here.
 - **Two heads.** Fields 82 and 83 are GLAUx's own head and tie, in GLAUx's way of drawing a tree. Fields 76, 84 and 85 are the head, role and relation in the way of numbered-trees, by rule, where the rule is settled; field 86 where it is not (above). Read every text by one rule: field 76 with 84 and 85. There are no word groups, and fields 9 and 10 are not used.
 - **Where GLAUx hangs a word on a mark or on a word it supplies itself** (a comma that joins, a verb that is left out), field 82 is the nearest word above: @W_CLIMB@ words. @W_TOP@ words have no head; @S_TOP@ sentences have one top word.
-- **Dictionary numbers.** @W_NUM@ words have the Greek New Testament's number, so a word of the New Testament and of the Septuagint has one number. @W_OWN@ words are of @L_OWN@ dictionary words the New Testament does not have; their numbers are from bcv-commons/shared-ids (`numbers/dictionary_words.tsv` there writes the word). They rest on GLAUx's dictionary word, which a machine gave for most of the text: more than half of these dictionary words stand once only, and some are a misreading of a form. @W_NONUM@ words have no number. A few numbers of our store are ones MACULA Greek has no word for (it counts the word as a form of another): there field 6 is the number MACULA Greek gives the same written form in the New Testament, where it gives one in 9 of 10 places (@W_FORM@ words), else `0` (@W_UNSETTLED@), and field 75 keeps the store's number.
+- **Dictionary numbers.** @W_NUM@ words have the Greek New Testament's number, so a word of the New Testament and of the Septuagint has one number. @W_OWN@ words are of @L_OWN@ dictionary words the New Testament does not have; their numbers are in `numbers/dictionary_words.tsv` (below). They rest on GLAUx's dictionary word, which a machine gave for most of the text: more than half of these dictionary words stand once only, and some are a misreading of a form. @W_NONUM@ words have no number. A few numbers of our store are ones MACULA Greek has no word for (it counts the word as a form of another): there field 6 is the number MACULA Greek gives the same written form in the New Testament, where it gives one in 9 of 10 places (@W_FORM@ words), else `0` (@W_UNSETTLED@), and field 75 keeps the store's number.
 - **Books and numbering.** All books GLAUx has, each once. Ezra and Nehemiah are one book, as in the Septuagint: Esdras II (`ESB`, book 86, 23 chapters; Nehemiah is its chapters 11 to 23), so books 15 and 16 have no rows here. Daniel is there twice: `DAN` is the Old Greek (@W_DAN@ words), `DNT` Theodotion's (@W_DNT@). Where GLAUx has two versions of Tobit, Susanna or Bel, one is here. Chapters and verses are the Septuagint's own and differ from the Hebrew in known places; nothing is renumbered to fit.
 - **What of GLAUx is not here.** Its second versions of Tobit (7,239 words), Susanna (1,136) and Bel (890), and 140 words that stand under no verse in its files (headings of the Odes and of the Psalms of Solomon, and two single words).
 
+## Dictionary words the New Testament does not have
+
+`numbers/dictionary_words.tsv`: `number` (field 6 of `words`), `language`, `word`, `kind` (`name` if written with a capital, else `other`), `joined` (always `not joined`), `forms` (how many written forms). `scg`, `del` and `greek` belong to the Hebrew New Testaments' rows in shared-ids and are empty here.
+
+The dictionary word is GLAUx's (its `lemma`), which a machine gave for most of the text. @LXX_L@ dictionary words made of Greek letters have no New Testament number in our store (@LXX_BROKEN@ more, on @LXX_BROKEN_W@ words, are a misreading with a loose accent, a hyphen or a numeral sign, and get no number). @LXX_NT@ of them are, letter for letter, a dictionary word of MACULA Greek with one number and take that number, and @LXX_TAKEN@ is one of the seven Greek words shared-ids numbers (950001 to 950007); the other @LXX_OWN@ have a number of their own from 950008 on, in the order of the Greek letters' code points, never changed after. @LXX_NAMES@ of these are written with a capital. @LXX_ONCE@ stand once only, and some of those are a misreading of a form, not a word: nothing is joined or mended here.
+
 ## Ids
+
+- **An id does not say where a word stands.** It is `3` and GLAUx's own number of the word. For the order of the text, sort by fields 78, 79, 80 and 81 (book, chapter, verse, place in verse); `words.parquet` is in that order. Those four fields also name one word each. The ids mostly rise with the text, but not everywhere, so never use them for order or for a range.
+- **Words and sentences have ids.** There are no word parts (no source cuts a Greek word) and no groups inside the sentence yet.
 
 **What we promise about ids.** An id is never given to another word or group. If a word or group must change its id or goes away in a later version, that version has a table with the old id, the new one (`0`: none) and why. Until now this has not happened: every id of every published version still names the same row.
 

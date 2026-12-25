@@ -1,5 +1,5 @@
 ---
-license: cc-by-sa-4.0
+license: cc-by-4.0
 language:
   - hbo
   - arc
@@ -22,8 +22,6 @@ configs:
   - config_name: hebrew_nt_words
     default: true
     data_files: numbers/hebrew_nt_words.parquet
-  - config_name: septuagint_words
-    data_files: numbers/septuagint_words.parquet
 ---
 
 # Shared ids and numbers for the source texts
@@ -34,7 +32,7 @@ One number for one thing, for the Tanakh, the Greek New Testament and two Hebrew
 |---|---|
 | Version | @VERSION@, built @DATE@ by geza `datasets/macula/build_shared_ids.py` (geza `@CODE@`) |
 | Trees | Clear-Bible/macula-hebrew `@HEB@`, Clear-Bible/macula-greek `@GRC@` (`nodes` files; from v0.2 the `lowfat` files too) |
-| Licence | CC BY-SA 4.0 (MACULA: CC BY 4.0) |
+| Licence | CC BY 4.0 (from v0.5; below) |
 
 Made by rules. No person has checked it.
 
@@ -42,7 +40,18 @@ Made by rules. No person has checked it.
 
 **v0.3** adds @TT_N@ rows to `groups/tanakh_tree.parquet`: a name of several written words is a group of the Tanakh tree. Every row of v0.2 is unchanged; the build stops if one is changed or gone.
 
-**v0.4** gives the Septuagint its text number in earnest (a word's id is `3` + GLAUx's own id of the word) and numbers for its dictionary words that the Greek New Testament does not have: @LXX_OWN@ rows more in `numbers/dictionary_words.tsv`, and the new `numbers/septuagint_words.parquet`. Every other file of v0.3 is unchanged, and so is every row of v0.3's `dictionary_words.tsv`.
+**v0.4** gives the Septuagint its text number in earnest (a word's id is `3` + GLAUx's own id of the word) and numbers for its dictionary words that the Greek New Testament does not have: 11,086 rows more in `numbers/dictionary_words.tsv`, and the new `numbers/septuagint_words.parquet`. Every other file of v0.3 is unchanged, and so is every row of v0.3's `dictionary_words.tsv`.
+
+**v0.5** is CC BY 4.0. Up to v0.4 the whole dataset was CC BY-SA 4.0 because of three parts that rest on share-alike sources. They have moved, with the same rows, ids and numbers, to datasets that are share-alike themselves:
+
+| Was here up to v0.4 | Rests on | Is now in (CC BY-SA 4.0) |
+|---|---|---|
+| the Septuagint's rows of `numbers/dictionary_words.tsv` (950008-) | GLAUx's dictionary words | septuagint-numbered-trees v0.4, `numbers/dictionary_words.tsv` |
+| `numbers/septuagint_words.parquet` | the same | septuagint-numbered-trees, `words.parquet`: field 1 is the id, field 6 the number |
+| `groups/greek_constituents.parquet` | argument-roles (UBS senses, GLAUx) | numbered-trees-layers v0.4, `shared-ids/greek_constituents.parquet` |
+| `groups/tanakh_added.parquet` | tanakh-clause-scheme's `added` | numbered-trees-layers v0.4, `shared-ids/tanakh_added.parquet` |
+
+Every row that is still here is unchanged. The CC BY 4.0 licence holds for those same rows in v0.1 to v0.4 too.
 
 ## The id
 
@@ -90,9 +99,8 @@ An id is as stable as the tree it comes from. If MACULA corrects a tree, sizes a
 | `tanakh_clauses` | tanakh-clause-scheme v0.5 `clause` | @T_CL_M@ | @T_CL_O@ |
 | `tanakh_constituents` | the same, `clause` + `ord` | @T_CO_M@ | @T_CO_O@ |
 | `greek_lines` | greek-nt-clause-layout v0.12, first word of the line | @G_LI_M@ | @G_LI_O@ |
-| `greek_constituents` | referent-counts v0.3, `clause_key` + `ord` | @G_CO_M@ | @G_CO_O@ |
 
-- `tanakh_added` gives ids to @T_AD@ subjects and objects inside the verb; @T_AD_NO@ rows whose role is not known have none.
+The ids of the Greek clause parts, and those of subjects and objects inside the Hebrew verb, are in numbered-trees-layers (v0.5, above).
 
 **Which node, where several cover the same words:** for a clause part, the highest node whose category is the part's role (`S`, `O`, `PP` and so on), else the highest phrase node. For a clause, the highest clause node. A node that two rows would claim goes to neither; both get an id of our own.
 
@@ -118,7 +126,7 @@ MACULA has a second, simpler tree for each text (its `lowfat` files), where grou
 | `macula, by rule` | @GT_R@ | @TT_R@ | of several nodes on these words, the one with the group's rule |
 | `macula, outermost` | 0 | @TT_X@ | of several nodes, none with the group's rule or class: the outermost |
 | `own, the clause line's` | @GT_L@ | 0 | no node; a clause line of ours has exactly these words and an id of its own: the same id |
-| `own` | @GT_O@ | 0 | no node: `start` + `parts` + a level from 6 that no other table uses |
+| `own` | @GT_O@ | 0 | no node: `start` + `parts` + a level from 6 that no other table uses (43 of them stand one higher because a Greek clause part, now in numbered-trees-layers, has the level below) |
 
 - **Greek:** @GT_S@ sentences, @GT_G@ groups. The groups without a node are a joining word with what it introduces ("and" + clause), and "not" with what it denies.
 - **Tanakh:** @TT_S@ sentences (a sentence is a verse, as in MACULA), @TT_G@ groups. Every group has a node. @TT_N@ of the groups are names of several written words (`cat` is `name`): MACULA's full tree has one leaf for the whole name, and that leaf's id is the group's (`parts` is 1, as MACULA counts a name). The simpler files wrap most sentences in one more group without class or rule; in the tree that group is the sentence itself.
@@ -133,15 +141,12 @@ Strong's numbers overlap between Hebrew and Greek, so the language must stand be
 |---|---|
 | 900001- | **written forms** of the Hebrew New Testaments (hebrew-nt-source's `strong`, and the n of its `lexeme` `hbo:new-<n>` + 900000), unchanged |
 | 920001- | **dictionary words** of the Hebrew New Testaments outside the lexicon |
-| 950001- | Greek words without a Strong's number of their own: 7 of the New Testament, then the Septuagint's dictionary words that the New Testament does not have |
+| 950001- | Greek words without a Strong's number of their own: 950001 to 950007, words of the New Testament, are here; from 950008 on they are the Septuagint's dictionary words, in septuagint-numbered-trees |
 
 - `dictionary_words.tsv`: `number`, `language`, `word`, `kind` (`name`, `other`, `unsure`), `joined` (how its forms were joined), `forms`, how many word parts carry it in each edition (`scg`, `del`), and the Greek word it mostly stands for (`greek`).
 - `written_forms.tsv`: each written form with its dictionary number, and `joined`: `by lemma`, `by the Greek word`, `not joined`.
 - `hebrew_nt_words.parquet`: `id`, `number`, `form_number` for the @PARTS@ word parts outside the lexicon, both editions.
-- `septuagint_words.parquet`: `id`, `number` for the @LXX_W@ words of the Septuagint whose dictionary word has no New Testament number in our word store and gets a number here.
 - `macula_number_fixes.tsv`: the 13 words where MACULA has `0` or a compound number, with the number to use.
-
-**The Septuagint's dictionary words.** The dictionary word is GLAUx's (its `lemma`), which a machine gave for most of the text. @LXX_L@ dictionary words made of Greek letters have no New Testament number in our store (@LXX_BROKEN@ more, on @LXX_BROKEN_W@ words, are a misreading with a loose accent, a hyphen or a numeral sign, and get no number). @LXX_NT@ of them are, letter for letter, a dictionary word of MACULA Greek with one number and take that number, and @LXX_TAKEN@ is a Greek word numbered here before; the other @LXX_OWN@ get a number of their own, in the order of the Greek letters' code points, never changed after. @LXX_NAMES@ of these are written with a capital (`kind` `name`). @LXX_ONCE@ stand once only in the Septuagint, and some of those are a misreading of a form, not a word: nothing is joined or mended here. For these rows `forms` counts the written forms, and `scg`, `del` and `greek` are empty.
 
 **How forms are joined.** @FORMS@ written forms make @WORDS@ dictionary words (@NAMES@ names); @BOTH@ words stand in both editions. Two forms are joined only if at least half of the links of each go to the same Greek word, and
 - they have the same letters (`by lemma`), or
@@ -159,3 +164,14 @@ A number is never changed or reused. If two words are joined later, the lower nu
 In MACULA Hebrew @REPEATED@ node ids are used more than once and @MISSING@ nodes have none. Nearly all repeats have one cause: an article hidden in a preposition (@HIDDEN@ of them) has no part number, and gets the id of the preposition. The list gives each node, the cause where known, and the id used here.
 
 The `morphId` in those files is not the published word-part number: it counts the hidden article, and takes a name of two written words as one word.
+
+## Licence and credit
+
+CC BY 4.0. Credit: MACULA Hebrew and MACULA Greek, Clear Bible (CC BY 4.0); bcv-commons for the ids and numbers of our own.
+
+| Part | Rests on |
+|---|---|
+| `groups/`, `macula-hebrew-node-ids/` | MACULA's trees; the clauses and clause parts of tanakh-clause-scheme (its ids, cut and spans, which its card gives as CC BY 4.0); the lines of greek-nt-clause-layout (CC BY 4.0) |
+| `numbers/` | hebrew-nt-source and hebrew-nt-bridge (CC BY 4.0), the map of part ids of hebrew-nt-analysis (made from hebrew-nt-source's parts), MACULA |
+
+The build stops if a source that is not CC BY 4.0 or CC0 is read.

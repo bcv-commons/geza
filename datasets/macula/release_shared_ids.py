@@ -44,15 +44,15 @@ def main() -> None:
     (a.out / "figures.json").unlink()
     build = {"dataset": "bcv-commons/shared-ids", "version": a.version, "built": datetime.date.today().isoformat(), "code": code,
              "inputs": {**{f"github:Clear-Bible/{k}": v for k, v in commit.items()}, "tanakh-clause-scheme": "v0.5 9ade3f46",
-                        "greek-nt-clause-layout": "v0.12", "referent-counts": "v0.3 9b49ab8a", "hebrew-nt-source": "v0.6 58c4a5a8",
-                        "hebrew-nt-bridge": "v0.4 cdd106e1", "hebrew-nt-analysis": "v0.22"}, "figures": fig}
+                        "greek-nt-clause-layout": "v0.12", "hebrew-nt-source": "v0.6 58c4a5a8",
+                        "hebrew-nt-bridge": "v0.4 cdd106e1", "hebrew-nt-analysis": "v0.22, id_map_v0.19.tsv only"}, "licence": "CC BY 4.0", "figures": fig}
     (a.out / "build.json").write_text(json.dumps(build, indent=1, ensure_ascii=False) + "\n")
     t, g, n = fig["tanakh"], fig["greek"], fig["numbers"]
     card = CARD.read_text()
     for k, v in {"VERSION": a.version, "DATE": build["built"], "CODE": code, "HEB": commit["macula-hebrew"][:8], "GRC": commit["macula-greek"][:8],
                  "T_GROUPS": t["groups"], "G_GROUPS": g["groups"], "T_CL_M": t["clauses"]["macula"], "T_CL_O": t["clauses"]["own"],
-                 "T_CO_M": t["constituents"]["macula"], "T_CO_O": t["constituents"]["own"], "T_AD": t["added"]["id"], "T_AD_NO": t["added"]["no role"],
-                 "G_LI_M": g["lines"]["macula"], "G_LI_O": g["lines"]["own"], "G_CO_M": g["constituents"]["macula"], "G_CO_O": g["constituents"]["own"],
+                 "T_CO_M": t["constituents"]["macula"], "T_CO_O": t["constituents"]["own"],
+                 "G_LI_M": g["lines"]["macula"], "G_LI_O": g["lines"]["own"],
                  "HIDDEN": t["leaves"]["hidden article"], "REPEATED": t["MACULA ids used more than once"], "MISSING": t["against MACULA's id"]["none"],
                  "FORMS": n["written forms"], "WORDS": n["dictionary words"], "NAMES": n["kinds"]["name"], "UNSURE": n["kinds"]["unsure"],
                  "BOTH": n["words in both editions"], "PARTS": n["word parts"], "GT_S": g["tree"]["sentences"], "GT_G": g["tree"]["groups"],
@@ -60,13 +60,7 @@ def main() -> None:
                  "GT_L": g["tree"]["id basis"]["own, the clause line's"], "GT_O": g["tree"]["id basis"]["own"],
                  "TT_S": t["tree"]["sentences"], "TT_G": t["tree"]["groups"], "TT_M": t["tree"]["id basis"]["macula"] + t["tree"]["sentences"],
                  "TT_R": t["tree"]["id basis"]["macula, by rule"], "TT_X": t["tree"]["id basis"]["macula, outermost"],
-                 "TT_N": t["tree"]["names of several written words"],
-                 "LXX_W": n["septuagint"]["words"], "LXX_L": n["septuagint"]["dictionary words"], "LXX_OWN": n["septuagint"]["by number"].get("a number of its own", 0),
-                 "LXX_NT": n["septuagint"]["by number"].get("MACULA Greek's own number (the same dictionary word, letter for letter)", 0),
-                 "LXX_TAKEN": n["septuagint"]["by number"].get("a Greek word numbered here before", 0),
-                 "LXX_BROKEN": n["septuagint"]["not made of Greek letters only, no number"]["dictionary words"],
-                 "LXX_BROKEN_W": n["septuagint"]["not made of Greek letters only, no number"]["words"],
-                 "LXX_NAMES": n["septuagint"]["names (written with a capital)"], "LXX_ONCE": n["septuagint"]["dictionary words that stand once only"]}.items():
+                 "TT_N": t["tree"]["names of several written words"]}.items():
         card = card.replace(f"@{k}@", f"{v:,}" if isinstance(v, int) else v)
     assert "@" not in card, [x for x in card.splitlines() if "@" in x][:3]
     (a.out / "README.md").write_text(card)

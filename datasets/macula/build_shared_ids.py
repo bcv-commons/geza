@@ -44,10 +44,13 @@ D = HERE / "data"
 NODES = {"hbo": D / "macula-nodes/hebrew/WLC/nodes", "grc": D / "macula-nodes/greek/Nestle1904/nodes"}
 SCHEME = D / "releases-2026-12-02/tanakh-clause-scheme-v0.5/data"
 LINES = D / "releases-2026-12-14b/greek-nt-clause-layout-v0.12/data/clauses.parquet"
-GREEK_CONS = D / "referent-counts-v0.3/data/constituents.parquet"
 HNT = D / "releases-2026-12-07/hebrew-nt-source-v0.6"
 ANALYSIS = D / "bridge-corpus/inputs/hebrew-nt-analysis@v0.22"
 LINKS = D / "bridge-corpus/inputs/hebrew-nt-bridge@v0.4/links"
+# The dataset is CC BY 4.0, so nothing share-alike may feed it. Every input from a dataset of ours goes through source(). A dataset that is not CC BY
+# as a whole is named here with the files (and columns) its own card gives as CC BY 4.0; anything else of it stops the build.
+OPEN = {"tanakh-clause-scheme": {"clauses.parquet": {"clause", "source_clause"}, "segments.parquet": None, "constituents.parquet": {"clause", "ord", "role", "first", "last"}},
+        "hebrew-nt-analysis": {bb.BRIDGE_PARTS: None}}
 TEXTS = [(1, "wlc", "Tanakh (Hebrew and Aramaic), Westminster Leningrad Codex, MACULA Hebrew", "11", "12", "16"),
          (2, "n1904", "Greek New Testament, Nestle 1904, MACULA Greek", "11", "", "15"),
          (3, "lxx", "Septuagint, GLAUx (KU Leuven); a word's id is GLAUx's own id of the word, which says nothing of its place", "9", "", ""),
@@ -56,11 +59,32 @@ TEXTS = [(1, "wlc", "Tanakh (Hebrew and Aramaic), Westminster Leningrad Codex, M
 TEXT = {p: str(n) for n, p, *_ in TEXTS}
 ROLE = {"s": "S", "o": "O", "o2": "O2", "io": "IO", "p": "P", "pp": "PP", "adv": "ADV", "v": "V"}
 CLAUSE = ("CL", "S")
-WORDLESS = {"s": 6, "o": 7}
 DICT_FROM, GREEK_FROM = 920000, 950000                 # written forms keep 900001-; dictionary words 920001-; Greek 950001-
+# exactly these seven: the numbers after them are the Septuagint's dictionary words (septuagint-numbered-trees). A further Greek word needs a stretch of its own
 GREEK_WORDS = [("ἐκπερισσῶς", "other"), ("Ἀρνί", "name"), ("εἰκοσιτρεῖς", "other"), ("ὑπερεκπερισσοῦ", "other"),
                ("ὑπερεκπερισσῶς", "other"), ("δισμυριάς", "other"), ("ἄμωμον", "other")]
 TANAKH_FIX = {"070090410032": "0725", "070190130041": "2050b", "130020520071": "7204a", "380020130061": "5921", "380020130062": "3963a"}
+
+
+def source(p: Path, columns: list | None = None) -> Path:
+    """p, if its licence lets it feed a CC BY dataset (OPEN above); else the build stops"""
+    card = next((d / "README.md" for d in p.parents if (d / "README.md").exists() and (d / "README.md").read_text(encoding="utf-8").startswith("---")), None)
+    if card is None or D not in card.parents:
+        raise SystemExit(f"{p}: no dataset card says its licence")
+    licence = next((x.split(":", 1)[1].strip() for x in card.read_text(encoding="utf-8").splitlines()[:40] if x.startswith("license:")), "")
+    if licence in ("cc-by-4.0", "cc0-1.0"):
+        return p
+    name = next((k for k in OPEN if card.parent.name.startswith(k)), None)
+    if name is None or p.name not in OPEN[name]:
+        raise SystemExit(f"{p}: {licence or 'no licence'}; shared-ids is CC BY 4.0 and cannot take it")
+    allowed = OPEN[name][p.name]
+    if allowed is not None and not (columns and set(columns) <= allowed):
+        raise SystemExit(f"{p}: only the columns {sorted(allowed)} are CC BY 4.0")
+    return p
+
+
+def table(p: Path, columns: list | None = None) -> list[dict]:
+    return pq.read_table(source(p, columns), columns=columns).to_pylist()
 
 
 def bare(x: str | None) -> str | None:
@@ -221,7 +245,7 @@ def tsv(p: Path, rows: list[dict]) -> None:
         w.writerows(rows)
 
 
-def groups(out: Path, fig: dict) -> None:
+def groups(out: Path, fig: dict, before: Path | None) -> None:
     for lang, name in (("hbo", "tanakh"), ("grc", "greek")):
         rows = nodes(lang)
         use = collections.Counter(r["macula_id"] for r in rows if r["macula_id"])
@@ -245,16 +269,19 @@ def groups(out: Path, fig: dict) -> None:
                 for r in sorted(rows, key=lambda r: (r["start"], r["size"], r["id"])) if not r["macula_id"] or use[r["macula_id"]] > 1
                 or r["macula"] == "other"])
         c = Cuts(rows)
-        (tanakh_tables if lang == "hbo" else greek_tables)(out, c, fig[name])
+        if lang == "hbo":
+            tanakh_tables(out, c, fig[name])
+        else:
+            greek_tables(out, c, fig[name], before)
 
 
 def tanakh_tables(out: Path, c: Cuts, fig: dict) -> None:
-    cl = pq.read_table(SCHEME / "clauses.parquet", columns=["clause", "source_clause"]).to_pylist()
+    cl = table(SCHEME / "clauses.parquet", ["clause", "source_clause"])
     clause = {}
     for r in c.clauses:
         clause.setdefault((r["start"], r["shown"]), r["id"])
     seg = collections.defaultdict(list)
-    for s in pq.read_table(SCHEME / "segments.parquet").to_pylist():
+    for s in table(SCHEME / "segments.parquet"):
         vs = f"{bb_book(s['book']):02d}{s['chapter']:03d}{s['verse']:03d}"
         seg[s["clause"]].append((f"{vs}{s['first_w']:03d}", f"{vs}{s['last_w']:03d}"))
     claims = []
@@ -267,24 +294,12 @@ def tanakh_tables(out: Path, c: Cuts, fig: dict) -> None:
     write(out / "groups/tanakh_clauses.parquet", rows)
     fig["clauses"] = dict(collections.Counter(r["id_basis"] for r in rows))
 
-    q = pq.read_table(SCHEME / "constituents.parquet", columns=["clause", "ord", "role", "first", "last"]).to_pylist()
+    q = table(SCHEME / "constituents.parquet", ["clause", "ord", "role", "first", "last"])
     claims = [(c.part(bare(r["first"]), bare(r["last"]), r["role"]), *c.between(bare(r["first"]), bare(r["last"]))) for r in q]
     rows = [{"clause": r["clause"], "ord": r["ord"], "id": i, "id_basis": b} for r, (i, b) in zip(q, c.settle(claims))]
     write(out / "groups/tanakh_constituents.parquet", rows)
     fig["constituents"] = dict(collections.Counter(r["id_basis"] for r in rows))
 
-    verb = {k for (k,) in sqlite3.connect(f"file:{HERE / 'trees-macula.db'}?mode=ro", uri=True).execute(
-        "select key from words where corpus='hbo' and class='verb'")}
-    rows, seen = [], set()
-    for r in pq.read_table(SCHEME / "added.parquet", columns=["clause", "verb", "role"]).to_pylist():
-        w = bare(r["verb"])[:11]
-        part = next((c.leaves[k]["start"] for k in c.word[w] if c.leaves[k]["start"] in verb), None)
-        i = f"{c.t}{part}000{WORDLESS[r['role']]}" if part and r["role"] in WORDLESS else None
-        why = "no role" if r["role"] not in WORDLESS else "no verb part" if not part else "same verb and role twice" if i in seen else ""
-        seen.add(i)
-        rows.append({"clause": r["clause"], "verb": "1" + w, "role": r["role"], "id": None if why else i, "no_id": why or None})
-    write(out / "groups/tanakh_added.parquet", rows)
-    fig["added"] = dict(collections.Counter(r["no_id"] or "id" for r in rows))
     tanakh_tree(out, c, fig, cl, clause_rows, seg)
 
 
@@ -323,8 +338,9 @@ def tanakh_tree(out: Path, c: Cuts, fig: dict, cl: list, clause_rows: list, seg:
                    "names of several written words": sum(r["cat"] == "name" for r in rows)}
 
 
-def greek_tables(out: Path, c: Cuts, fig: dict) -> None:
-    ln = pq.read_table(LINES, columns=["first", "last", "words"]).to_pylist()
+def greek_lines(c: Cuts) -> tuple[list, list]:
+    """the clause lines of greek-nt-clause-layout, and the id of each"""
+    ln = table(LINES, ["first", "last", "words"])
     claims = []
     for r in ln:
         k = (r["first"], r["last"])
@@ -332,20 +348,34 @@ def greek_tables(out: Path, c: Cuts, fig: dict) -> None:
         node = next((x["id"] for x in c.span.get(k, []) if x["cat"] == "CL" and x["size"] == n), None)
         claims.append((node, r["first"], n))
     rows = [{"line": r["first"], "id": i, "id_basis": b} for r, (i, b) in zip(ln, c.settle(claims))]
+    return ln, rows
+
+
+def kept_levels(before: Path | None) -> dict:
+    """{(start, parts): levels} that the last release's own groups of the Greek tree passed over. A published id stays as it is: 43 of them
+    stand one level higher because the clause parts now in numbered-trees-layers (share-alike, not read here) had the level below."""
+    low: dict = {}
+    if before:
+        for r in pq.read_table(before / "groups/greek_tree.parquet", columns=["id", "start", "parts", "id_basis"]).to_pylist():
+            if r["id_basis"].startswith("own"):
+                k = (int(r["start"][1:]), r["parts"])
+                low[k] = min(low.get(k, 9), int(r["id"][-1]))
+    return {k: set(range(6, v)) for k, v in low.items() if v > 6}
+
+
+def greek_tables(out: Path, c: Cuts, fig: dict, before: Path | None) -> None:
+    ln, rows = greek_lines(c)
     lines_own = {(int(r["first"]), len(r["words"])): (x["id"][1:], frozenset(int(bare(w)[:11]) for w in r["words"])) for r, x in zip(ln, rows) if x["id_basis"] == "own"}
     write(out / "groups/greek_lines.parquet", rows)
     fig["lines"] = dict(collections.Counter(r["id_basis"] for r in rows))
-    q = pq.read_table(GREEK_CONS, columns=["clause_key", "ord", "role", "first", "last"]).to_pylist()
-    claims = [(c.part(r["first"], r["last"], r["role"]), *c.between(r["first"], r["last"])) for r in q]
-    rows = [{"line": r["clause_key"], "ord": r["ord"], "id": i, "id_basis": b} for r, (i, b) in zip(q, c.settle(claims))]
-    write(out / "groups/greek_constituents.parquet", rows)
-    fig["constituents"] = dict(collections.Counter(r["id_basis"] for r in rows))
     # v0.2: the groups of MACULA's simpler (lowfat) trees, as the numbered tree has them. Levels our tables use are not given again;
     # a wrapper group with exactly the words of a clause line that has an id of its own is that line
     from macula.numbered_tree import tree as nt
     taken = collections.defaultdict(set)
     for (first, size), n in c.own.items():
         taken[(int(first), size)] |= set(range(6, 6 + n))
+    for k, levels in kept_levels(before).items():
+        taken[k] |= levels
     rows, basis = nt.table(nt.keyed(nt.raw("greek")[0]), *nt.node_ids(nt.NODES), lines_own, taken, "greek")
     write(out / "groups/greek_tree.parquet", rows)
     fig["tree"] = {"sentences": sum(r["what"] == "sentence" for r in rows), "groups": sum(r["what"] == "group" for r in rows), "id basis": basis}
@@ -390,70 +420,22 @@ def stems(c: str) -> set[str]:
     return {c} | {c[:-len(e)] for e in ENDINGS if c.endswith(e) and len(c) - len(e) >= 3}
 
 
-LXX = HERE.parents[1] / "shoresh" / "lxx" / "data"
-
-
-def septuagint(before: Path | None, taken: dict) -> tuple:
-    """Numbers for the Septuagint's dictionary words that the Greek New Testament does not have (GLAUx's dictionary words, as our word stores hold them:
-    the words without a New Testament number). A dictionary word that is, letter for letter, one of MACULA Greek's with one number, or one of `taken`
-    (the Greek words numbered here before), takes that number; every other gets a number of its own from the Greek stretch, never changed after.
-    A dictionary word that is not made of Greek letters only (a misreading with a loose accent, a hyphen, a numeral sign) gets no number.
-    -> rows for dictionary_words.tsv, rows for septuagint_words.parquet, figures"""
-    nfc = lambda s: unicodedata.normalize("NFC", s)
-    nt = collections.defaultdict(set)
-    for l, s in sqlite3.connect(f"file:{HERE / 'trees-macula.db'}?mode=ro", uri=True).execute("select lemma, strong from words where corpus='grc' and lemma is not null"):
-        nt[nfc(l)].add(s)
-    count, forms, where = collections.Counter(), collections.defaultdict(set), []
-    for file, only in (("lxx-glaux.db", ""), ("lxx-glaux-dan-theodotion.db", " and book = 'DAN'")):
-        db = sqlite3.connect(f"file:{LXX / file}?mode=ro", uri=True)
-        for i, l, sf in db.execute("select glaux_id, lemma, surface from lxx_words where strong is null" + only):
-            count[nfc(l)] += 1
-            forms[nfc(l)].add(sf)
-            where.append((f"3{i}", nfc(l)))
-    letters = lambda w: all(unicodedata.category(c)[0] == "L" and unicodedata.name(c, "").startswith("GREEK") for c in w)
-    broken = {l for l in count if not letters(l)}
-    lost = sum(count.pop(l) for l in broken)
-    where = [(i, l) for i, l in where if l not in broken]
-    old = {}
-    if before:
-        with (before / "numbers/dictionary_words.tsv").open(encoding="utf-8") as f:
-            old = {nfc(r["word"]): int(r["number"]) for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE) if r["language"] == "grc"}
-    number, how = {}, collections.Counter()
-    nxt = max([GREEK_FROM + len(taken), *old.values()])
-    for l in sorted(count):
-        own = [s for s in nt.get(l, ()) if s and s.isdigit()]
-        if l in taken:
-            number[l], kind = taken[l], "a Greek word numbered here before"
-        elif len(nt.get(l, ())) == 1 and own:
-            number[l], kind = int(own[0]), "MACULA Greek's own number (the same dictionary word, letter for letter)"
-        elif l in old:
-            number[l], kind = old[l], "a number of its own"
-        else:
-            nxt += 1
-            number[l], kind = nxt, "a number of its own"
-        how[kind] += 1
-    rows = [{"number": number[l], "language": "grc", "word": l, "kind": "name" if l[:1].isupper() else "other", "joined": "not joined", "forms": len(forms[l]),
-             "scg": 0, "del": 0, "greek": ""} for l in sorted(count, key=lambda l: number[l]) if number[l] > GREEK_FROM and l not in taken]
-    fig = {"dictionary words": len(count), "words": len(where), "not made of Greek letters only, no number": {"dictionary words": len(broken), "words": lost}, "by number": dict(how), "names (written with a capital)": sum(1 for r in rows if r["kind"] == "name"),
-           "dictionary words that stand once only": sum(1 for l, n in count.items() if n == 1 and number[l] > GREEK_FROM)}
-    return rows, [{"id": i, "number": number[l]} for i, l in sorted(where)], fig
-
-
 def dictionary(out: Path, fig: dict, before: Path | None) -> None:
     db = sqlite3.connect(f"file:{HERE / 'trees-macula.db'}?mode=ro", uri=True)
     proper = {k for (k,) in db.execute("select key from words where corpus='grc' and wtype='proper'")}
     forms, count, greek, where = {}, collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter), []
     for ed, pre in (("heb_scg", "scg"), ("heb_mod", "del")):
-        parts = {bb.part_key(x["part_id"]): x for x in pq.read_table(HNT / ed / "parts.parquet").to_pylist() if x["level"] == 1}
+        parts = {bb.part_key(x["part_id"]): x for x in table(HNT / ed / "parts.parquet") if x["level"] == 1}
         for x in parts.values():
             if x["lexeme"].startswith("hbo:new-"):
                 count[int(x["strong"])][pre] += 1
                 where.append((TEXT[pre] + bare(x["part_id"]), int(x["strong"])))
-        with (HNT / ed / "new_lexemes.tsv").open(encoding="utf-8") as f:
+        with source(HNT / ed / "new_lexemes.tsv").open(encoding="utf-8") as f:
             for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
                 forms.setdefault(int(r["strong"]), r)
+        source(ANALYSIS / ed / bb.BRIDGE_PARTS)            # the only file of that dataset bridge_parts reads
         moved = bb.bridge_parts(ANALYSIS, ed) or {}
-        for r in pq.read_table(LINKS / f"{ed}.parquet").to_pylist():
+        for r in table(LINKS / f"{ed}.parquet"):
             k = (r["book"], r["chapter"], r["verse"], r["i"], r["part"])
             x = parts.get(moved.get(k, k))
             if x and x["lexeme"].startswith("hbo:new-"):
@@ -531,11 +513,8 @@ def dictionary(out: Path, fig: dict, before: Path | None) -> None:
         frm.append({"form_number": n, "number": number[root(n)], "consonants": info[n]["c"], "class": forms[n]["class"],
                     "joined": {"lemma": "by lemma", "greek": "by the Greek word"}.get(basis.get(n), "not joined"),
                     "kind": info[n]["kind"], "greek": (info[n]["top"] or ("",))[0], "scg": count[n]["scg"], "del": count[n]["del"]})
-    lxx_rows, lxx_where, lxx_fig = septuagint(before, {unicodedata.normalize("NFC", w): GREEK_FROM + i for i, (w, _) in enumerate(GREEK_WORDS, 1)})
-    words += lxx_rows
     if len({w["number"] for w in words}) != len(words):
         raise SystemExit("two dictionary words with one number")
-    write(out / "numbers/septuagint_words.parquet", lxx_where)
     tsv(out / "numbers/dictionary_words.tsv", words)
     tsv(out / "numbers/written_forms.tsv", frm)
     write(out / "numbers/hebrew_nt_words.parquet", [{"id": i, "number": number[root(n)], "form_number": n} for i, n in sorted(where)])
@@ -549,7 +528,10 @@ def dictionary(out: Path, fig: dict, before: Path | None) -> None:
     tsv(out / "numbers/macula_number_fixes.tsv", fixes)
     fig["numbers"] = {"written forms": len(info), "dictionary words": len(members), "kinds": dict(collections.Counter(w["kind"] for w in words if w["language"] == "hbo")),
                       "forms joined": dict(collections.Counter(f["joined"] for f in frm)), "word parts": len(where), "fixes": len(fixes),
-                      "words in both editions": sum(1 for w in words if w["scg"] and w["del"]), "septuagint": lxx_fig}
+                      "words in both editions": sum(1 for w in words if w["scg"] and w["del"])}
+
+
+MOVED = ("greek_constituents.parquet", "tanakh_added.parquet")   # share-alike tables of v0.1 to v0.4 (shared_ids_companions.py makes them)
 
 
 def build(out: Path, before: Path | None = None) -> dict:
@@ -557,10 +539,12 @@ def build(out: Path, before: Path | None = None) -> dict:
     out.mkdir(parents=True)
     tsv(out / "texts.tsv", [dict(zip(("text", "prefix", "name", "word_digits", "part_digits", "group_digits"), t)) for t in TEXTS])
     dictionary(out, fig, before)
-    groups(out, fig)
+    groups(out, fig, before)
     if before:                                              # no published id changes: every row of every group table of the last release is kept
         fig["rows added to a group table of the last release"] = {}
         for f in sorted((before / "groups").glob("*.parquet")):
+            if f.name in MOVED:                             # in numbered-trees-layers from here on, with the same rows
+                continue
             old, new = pq.read_table(f), pq.read_table(out / "groups" / f.name)
             if old.equals(new):
                 continue
@@ -571,6 +555,10 @@ def build(out: Path, before: Path | None = None) -> dict:
             if lost:
                 raise SystemExit(f"groups/{f.name}: {sum(lost.values())} rows of the last release are changed or gone, e.g. {next(iter(lost))}")
             fig["rows added to a group table of the last release"][f.name] = new.num_rows - old.num_rows
+        fixed = lambda d, name, only: [x for x in (d / "numbers" / name).read_text(encoding="utf-8").splitlines() if only(x)]          # noqa: E731
+        ours = lambda x: x.split("\t")[0] == "number" or int(x.split("\t")[0]) <= GREEK_FROM + len(GREEK_WORDS)                       # noqa: E731
+        if fixed(before, "dictionary_words.tsv", ours) != fixed(out, "dictionary_words.tsv", ours):
+            raise SystemExit("numbers/dictionary_words.tsv: a row of the last release is changed or gone")
     (out / "figures.json").write_text(json.dumps(fig, indent=1, ensure_ascii=False) + "\n")
     return fig
 
